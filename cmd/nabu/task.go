@@ -31,7 +31,7 @@ func taskCmd(e *env) *cobra.Command {
 		taskLsCmd(e), taskGrepCmd(e),
 		taskReadCmd(e), taskSchemaCmd(e),
 		taskNewCmd(e), taskReplaceCmd(e), taskSetCmd(e), taskDoneCmd(e), taskCancelCmd(e), taskReopenCmd(e), taskRmCmd(e),
-		taskItemCmd(e),
+		taskItemCmd(e), taskMemoCmd(e),
 	)
 	return cmd
 }
@@ -72,6 +72,7 @@ type result struct {
 	Status      api.Status `json:"status,omitempty"`
 	Frontmatter *meta      `json:"frontmatter,omitempty"`
 	Items       []string   `json:"items,omitempty"`
+	Memo        []string   `json:"memo,omitempty"`
 }
 
 // readTaskBody reads a body: a JSON object of a task's title, sent to the API as it is.
@@ -327,8 +328,192 @@ func taskItemCmd(e *env) *cobra.Command {
 			}
 			return exitOK
 		}),
-	}, taskItemCheckCmd(e, "check", true), taskItemCheckCmd(e, "uncheck", false))
+	}, taskItemCheckCmd(e, "check", true), taskItemCheckCmd(e, "uncheck", false), &cobra.Command{
+		Use:   "edit <id> <n> <line>",
+		Short: "rewrite a line of a task's checklist",
+		Long:  "replaces the text of line <n> of a task's checklist with <line>, keeping whether it is done; <n> is the line's number as task item ls prints it",
+		Args:  cobra.ExactArgs(3),
+		RunE: withTask(e, func(id int, rest []string) int {
+			c, err := client()
+			if err != nil {
+				return fail(e.stderr, err, exitFail)
+			}
+			t, items, err := checklist(c, id)
+			if err != nil {
+				return fail(e.stderr, err, exitFail)
+			}
+			at, err := lineNumbers(rest[:1], len(items), "checklist", id)
+			if err != nil {
+				return failLine(e, err)
+			}
+			if _, err := c.EditItem(items[at[0]].Id, rest[1]); err != nil {
+				return fail(e.stderr, err, exitFail)
+			}
+			return emit(e.stdout, result{Action: "task item edit", ID: t.Id, Status: t.Status, Items: rest[1:]})
+		}),
+	}, &cobra.Command{
+		Use:   "rm <id> <n>...",
+		Short: "remove lines from a task's checklist",
+		Long:  "removes each line <n> of a task's checklist and prints their text; <n> is the line's number as task item ls prints it.\nno line is removed unless every <n> names one",
+		Args:  cobra.MinimumNArgs(2),
+		RunE: withTask(e, func(id int, ns []string) int {
+			c, err := client()
+			if err != nil {
+				return fail(e.stderr, err, exitFail)
+			}
+			t, items, err := checklist(c, id)
+			if err != nil {
+				return fail(e.stderr, err, exitFail)
+			}
+			at, err := lineNumbers(ns, len(items), "checklist", id)
+			if err != nil {
+				return failLine(e, err)
+			}
+			texts := make([]string, len(at))
+			for i, n := range at {
+				if err := c.DeleteItem(items[n].Id); err != nil {
+					return fail(e.stderr, err, exitFail)
+				}
+				texts[i] = items[n].Text
+			}
+			return emit(e.stdout, result{Action: "task item rm", ID: t.Id, Status: t.Status, Items: texts})
+		}),
+	})
 	return cmd
+}
+
+func taskMemoCmd(e *env) *cobra.Command {
+	cmd := parentCmd(e, &cobra.Command{
+		Use:     "memo",
+		Short:   "list and change a task's memo",
+		GroupID: "update",
+	})
+	cmd.AddCommand(&cobra.Command{
+		Use:   "add <id> <line>...",
+		Short: "add lines to a task's memo",
+		Long:  "adds each <line> last in the memo of a task in any status, in the order given; the lines already there are kept",
+		Args:  cobra.MinimumNArgs(2),
+		RunE: withTask(e, func(id int, lines []string) int {
+			return changeMemo(e, "task memo add", id, func(memo []string) ([]string, []string, error) {
+				return slices.Concat(memo, lines), lines, nil
+			})
+		}),
+	}, &cobra.Command{
+		Use:   "ls <id>",
+		Short: "list a task's memo",
+		Long:  "prints each line of a task's memo in order, tab-separated: its number and its text",
+		Args:  cobra.ExactArgs(1),
+		RunE: withTask(e, func(id int, _ []string) int {
+			c, err := client()
+			if err != nil {
+				return fail(e.stderr, err, exitFail)
+			}
+			t, err := c.Get(id)
+			if err != nil {
+				return fail(e.stderr, err, exitFail)
+			}
+			for i, l := range t.Memo {
+				fmt.Fprintf(e.stdout, "%d\t%s\n", i+1, l)
+			}
+			return exitOK
+		}),
+	}, &cobra.Command{
+		Use:   "edit <id> <n> <line>",
+		Short: "rewrite a line of a task's memo",
+		Long:  "replaces line <n> of a task's memo with <line>; <n> is the line's number as task memo ls prints it",
+		Args:  cobra.ExactArgs(3),
+		RunE: withTask(e, func(id int, rest []string) int {
+			return changeMemo(e, "task memo edit", id, func(memo []string) ([]string, []string, error) {
+				at, err := lineNumbers(rest[:1], len(memo), "memo", id)
+				if err != nil {
+					return nil, nil, err
+				}
+				memo = slices.Clone(memo)
+				memo[at[0]] = rest[1]
+				return memo, rest[1:], nil
+			})
+		}),
+	}, &cobra.Command{
+		Use:   "rm <id> <n>...",
+		Short: "remove lines from a task's memo",
+		Long:  "removes each line <n> of a task's memo and prints their text; <n> is the line's number as task memo ls prints it.\nno line is removed unless every <n> names one",
+		Args:  cobra.MinimumNArgs(2),
+		RunE: withTask(e, func(id int, ns []string) int {
+			return changeMemo(e, "task memo rm", id, func(memo []string) ([]string, []string, error) {
+				at, err := lineNumbers(ns, len(memo), "memo", id)
+				if err != nil {
+					return nil, nil, err
+				}
+				removed := make([]string, len(at))
+				for i, n := range at {
+					removed[i] = memo[n]
+				}
+				kept := []string{}
+				for i, l := range memo {
+					if !slices.Contains(at, i) {
+						kept = append(kept, l)
+					}
+				}
+				return kept, removed, nil
+			})
+		}),
+	})
+	return cmd
+}
+
+// changeMemo writes the memo f makes from a task's memo, and prints the lines
+// f says it touched. An error from f is a bad line number.
+func changeMemo(e *env, action string, id int, f func(memo []string) (next, touched []string, err error)) int {
+	c, err := client()
+	if err != nil {
+		return fail(e.stderr, err, exitFail)
+	}
+	t, err := c.Get(id)
+	if err != nil {
+		return fail(e.stderr, err, exitFail)
+	}
+	next, touched, err := f(t.Memo)
+	if err != nil {
+		return failLine(e, err)
+	}
+	if t, err = c.Patch(id, map[string]any{"memo": next}); err != nil {
+		return fail(e.stderr, err, exitFail)
+	}
+	return emit(e.stdout, result{Action: action, ID: t.Id, Status: t.Status, Memo: touched})
+}
+
+// notANumber is a line number that does not parse.
+type notANumber string
+
+func (n notANumber) Error() string {
+	return fmt.Sprintf("not a line number: %s (pass the number ls prints)", string(n))
+}
+
+// lineNumbers reads each line number in ns, as ls prints them from 1, as an
+// index into a list of count lines of what (checklist, memo) of task id.
+func lineNumbers(ns []string, count int, what string, id int) ([]int, error) {
+	at := make([]int, len(ns))
+	for i, n := range ns {
+		v, err := strconv.Atoi(n)
+		if err != nil {
+			return nil, notANumber(n)
+		}
+		if v < 1 || v > count {
+			return nil, fmt.Errorf("no line %d in the %s of #%d: it has %d", v, what, id, count)
+		}
+		at[i] = v - 1
+	}
+	return at, nil
+}
+
+// failLine reports a bad line number: a usage error when it is not a number,
+// a failure when no line has it.
+func failLine(e *env, err error) int {
+	var nan notANumber
+	if errors.As(err, &nan) {
+		return fail(e.stderr, err, exitUsage)
+	}
+	return fail(e.stderr, err, exitFail)
 }
 
 // checklist returns the task with id and its checklist, in order.
@@ -362,23 +547,16 @@ func taskItemCheckCmd(e *env, name string, done bool) *cobra.Command {
 			if err != nil {
 				return fail(e.stderr, err, exitFail)
 			}
-			lines := make([]api.Item, len(ns))
-			for i, n := range ns {
-				at, err := strconv.Atoi(n)
-				if err != nil {
-					return fail(e.stderr, fmt.Errorf("not a line number: %s (pass the number task item ls prints)", n), exitUsage)
-				}
-				if at < 1 || at > len(items) {
-					return fail(e.stderr, fmt.Errorf("no line %d in the checklist of #%d: it has %d", at, id, len(items)), exitFail)
-				}
-				lines[i] = items[at-1]
+			at, err := lineNumbers(ns, len(items), "checklist", id)
+			if err != nil {
+				return failLine(e, err)
 			}
-			texts := make([]string, len(lines))
-			for i, l := range lines {
-				if _, err := c.CheckItem(l.Id, done); err != nil {
+			texts := make([]string, len(at))
+			for i, n := range at {
+				if _, err := c.CheckItem(items[n].Id, done); err != nil {
 					return fail(e.stderr, err, exitFail)
 				}
-				texts[i] = l.Text
+				texts[i] = items[n].Text
 			}
 			return emit(e.stdout, result{Action: "task item " + name, ID: t.Id, Status: t.Status, Items: texts})
 		}),
@@ -407,7 +585,7 @@ func taskSchemaCmd(e *env) *cobra.Command {
 	return cmd
 }
 
-// document is a task as task read prints it: its frontmatter, then its title and why it was canceled.
+// document is a task as task read prints it: its frontmatter, then its title, why it was canceled, and its memo.
 func document(t api.Task) string {
 	m := metaOf(t)
 	return m.render() + renderBody(t)
@@ -417,7 +595,7 @@ func taskReadCmd(e *env) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "read <id>",
 		Short:   "print a task, whatever its status",
-		Long:    "prints a task as markdown to read: its frontmatter block, then its title and why it was canceled",
+		Long:    "prints a task as markdown to read: its frontmatter block, then its title, why it was canceled, and its memo",
 		GroupID: "read",
 		Args:    cobra.ExactArgs(1),
 		RunE: withTask(e, func(id int, _ []string) int {
