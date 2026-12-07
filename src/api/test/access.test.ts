@@ -33,9 +33,9 @@ describe("access", () => {
   it("lets just dev through on localhost alone, and nothing through without its flag", async () => {
     const dev = { ...env, DEV_SKIP_ACCESS: "1" };
     const at = (host: string) => new Request(`http://${host}/api/tasks`);
-    expect((await app.fetch(at("localhost:8788"), dev)).status).toBe(200);
+    expect((await app.fetch(at("localhost:25133"), dev)).status).toBe(200);
     expect((await app.fetch(at("nabu.test"), dev)).status).toBe(401);
-    expect((await app.fetch(at("localhost:8788"), env)).status).toBe(401);
+    expect((await app.fetch(at("localhost:25133"), env)).status).toBe(401);
   });
 
   it("guards every route the Worker answers", async () => {

@@ -35,7 +35,7 @@ deploy:
     pnpm install --frozen-lockfile --silent
     pnpm --silent build && pnpm exec wrangler deploy
 
-# Serve the viewer and the Worker from the working tree at http://localhost:8787 on a local D1 made anew from the seed
+# Serve the viewer and the Worker from the working tree at http://localhost:25132 on a local D1 made anew from the seed
 dev:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -47,7 +47,7 @@ dev:
     mkdir -p dist
     trap 'kill 0' EXIT
     # No Access stands in front of localhost, so the Worker skips its check there
-    pnpm exec wrangler dev --local --port 8788 --var DEV_SKIP_ACCESS:1 &
+    pnpm exec wrangler dev --local --port 25133 --var DEV_SKIP_ACCESS:1 &
     pnpm --silent dev
 
 # Upload the working tree as a preview at https://preview-nabu.gitt510.workers.dev; production keeps serving, but writes reach the production D1

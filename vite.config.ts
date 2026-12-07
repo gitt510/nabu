@@ -9,7 +9,9 @@ export default defineConfig(({ command }) => ({
   plugins: [react()],
   build: { outDir: "../../dist", emptyOutDir: true },
   server: {
-    port: 8787,
-    proxy: command === "serve" ? { "/api/": "http://localhost:8788" } : undefined,
+    // 10000 + cksum("nabu") % 20000; the Worker that just dev runs takes the next one
+    port: 25132,
+    strictPort: true,
+    proxy: command === "serve" ? { "/api/": "http://localhost:25133" } : undefined,
   },
 }));
