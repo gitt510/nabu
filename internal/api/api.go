@@ -131,6 +131,17 @@ func (c *Client) CheckItem(id int, done bool) (Item, error) {
 	return out, c.do(http.MethodPatch, fmt.Sprintf("/api/items/%d", id), PatchApiItemsIdJSONBody{Done: &done}, &out)
 }
 
+// EditItem replaces the text of the checklist line with id, keeping whether it is done.
+func (c *Client) EditItem(id int, text string) (Item, error) {
+	var out Item
+	return out, c.do(http.MethodPatch, fmt.Sprintf("/api/items/%d", id), PatchApiItemsIdJSONBody{Text: &text}, &out)
+}
+
+// DeleteItem removes the checklist line with id.
+func (c *Client) DeleteItem(id int) error {
+	return c.do(http.MethodDelete, fmt.Sprintf("/api/items/%d", id), nil, nil)
+}
+
 // Schema returns the task contract as JSON Schema, the rules every write must meet.
 func (c *Client) Schema() (json.RawMessage, error) {
 	var out json.RawMessage

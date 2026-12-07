@@ -29,7 +29,8 @@ type fakeAPI struct {
 	next int
 	// last is the JSON body of the last write, as the CLI sent it.
 	last map[string]any
-	// items are the checklist lines added, in order.
+	// items are the checklist lines added, in order; a removed line stays,
+	// belonging to no task.
 	items []api.Item
 }
 
@@ -96,7 +97,24 @@ func (f *fakeAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if done, ok := f.last["done"].(bool); ok {
 			f.items[n-1].Done = done
 		}
+		if text, ok := f.last["text"].(string); ok {
+			if strings.TrimSpace(text) == "" {
+				refuse(422, "text: must not be blank")
+				return
+			}
+			f.items[n-1].Text = text
+		}
 		_ = json.NewEncoder(w).Encode(f.items[n-1])
+		return
+	case r.Method == http.MethodDelete && strings.HasPrefix(r.URL.Path, "/api/items/"):
+		n := 0
+		_, _ = fmt.Sscanf(r.URL.Path, "/api/items/%d", &n)
+		if n < 1 || n > len(f.items) || f.items[n-1].TaskId == 0 {
+			refuse(404, "no such item")
+			return
+		}
+		f.items[n-1].TaskId = 0
+		w.WriteHeader(204)
 		return
 	case r.Method == http.MethodPost && r.URL.Path == "/api/tasks":
 		t := api.Task{Status: api.Todo, Created: "2026-10-06T09:00:00+09:00", Updated: "2026-10-06T09:00:00+09:00"}
@@ -463,6 +481,55 @@ func TestTaskMemoAddViaCLI(t *testing.T) {
 		t.Fatalf("memo after a refused line: %q", got)
 	}
 	nabu(exitFail, "", "task", "memo", "add", "9", "x")
+}
+
+func TestTaskMemoEditAndRmViaCLI(t *testing.T) {
+	f, nabu := newAPI(t)
+	nabu(exitOK, content("Ok"), "task", "new", "--area", "work")
+	nabu(exitOK, "", "task", "memo", "add", "1", "first", "second", "third", "fourth")
+	if got := nabu(exitOK, "", "task", "memo", "ls", "1"); got != "1\tfirst\n2\tsecond\n3\tthird\n4\tfourth\n" {
+		t.Fatalf("memo ls: %q", got)
+	}
+	nabu(exitOK, "", "task", "memo", "edit", "1", "2", "2nd")
+	if got := nabu(exitOK, "", "task", "memo", "rm", "1", "4", "1"); !strings.Contains(got, `"fourth"`) || !strings.Contains(got, `"first"`) {
+		t.Fatalf("memo rm: %s", got)
+	}
+	if got := f.tasks[1].Memo; !slices.Equal(got, []string{"2nd", "third"}) {
+		t.Fatalf("memo: %q", got)
+	}
+	// one bad number changes no line
+	nabu(exitFail, "", "task", "memo", "rm", "1", "1", "3")
+	nabu(exitUsage, "", "task", "memo", "rm", "1", "1", "third")
+	nabu(exitFail, "", "task", "memo", "edit", "1", "3", "x")
+	nabu(exitUsage, "", "task", "memo", "edit", "1", "1")
+	if got := f.tasks[1].Memo; len(got) != 2 {
+		t.Fatalf("memo after a bad number: %q", got)
+	}
+	// the last line can go
+	nabu(exitOK, "", "task", "memo", "rm", "1", "1", "2")
+	if got := nabu(exitOK, "", "task", "memo", "ls", "1"); got != "" {
+		t.Fatalf("memo ls of an empty memo: %q", got)
+	}
+}
+
+func TestTaskItemEditAndRmViaCLI(t *testing.T) {
+	_, nabu := newAPI(t)
+	nabu(exitOK, content("Ok"), "task", "new", "--area", "work")
+	nabu(exitOK, "", "task", "item", "add", "1", "first", "second", "third")
+	nabu(exitOK, "", "task", "item", "check", "1", "2")
+	// an edit keeps whether the line is done
+	nabu(exitOK, "", "task", "item", "edit", "1", "2", "2nd")
+	if got := nabu(exitOK, "", "task", "item", "rm", "1", "3", "1"); !strings.Contains(got, `"third"`) || !strings.Contains(got, `"first"`) {
+		t.Fatalf("item rm: %s", got)
+	}
+	if got := nabu(exitOK, "", "task", "item", "ls", "1"); got != "1\t[x]\t2nd\n" {
+		t.Fatalf("item ls: %q", got)
+	}
+	nabu(exitUsage, "", "task", "item", "edit", "1", "1", " ")
+	nabu(exitFail, "", "task", "item", "edit", "1", "2", "x")
+	nabu(exitUsage, "", "task", "item", "edit", "1", "one", "x")
+	nabu(exitFail, "", "task", "item", "rm", "1", "2")
+	nabu(exitUsage, "", "task", "item", "rm", "1")
 }
 
 func TestTaskItemCheckViaCLI(t *testing.T) {
