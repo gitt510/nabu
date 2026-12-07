@@ -31,7 +31,7 @@ func taskCmd(e *env) *cobra.Command {
 		taskLsCmd(e), taskGrepCmd(e),
 		taskReadCmd(e), taskSchemaCmd(e),
 		taskNewCmd(e), taskReplaceCmd(e), taskSetCmd(e), taskDoneCmd(e), taskCancelCmd(e), taskReopenCmd(e), taskRmCmd(e),
-		taskItemCmd(e),
+		taskItemCmd(e), taskMemoCmd(e),
 	)
 	return cmd
 }
@@ -72,6 +72,7 @@ type result struct {
 	Status      api.Status `json:"status,omitempty"`
 	Frontmatter *meta      `json:"frontmatter,omitempty"`
 	Items       []string   `json:"items,omitempty"`
+	Memo        []string   `json:"memo,omitempty"`
 }
 
 // readTaskBody reads a body: a JSON object of a task's title, sent to the API as it is.
@@ -331,6 +332,35 @@ func taskItemCmd(e *env) *cobra.Command {
 	return cmd
 }
 
+func taskMemoCmd(e *env) *cobra.Command {
+	cmd := parentCmd(e, &cobra.Command{
+		Use:     "memo",
+		Short:   "add to a task's memo",
+		GroupID: "update",
+	})
+	cmd.AddCommand(&cobra.Command{
+		Use:   "add <id> <line>...",
+		Short: "add lines to a task's memo",
+		Long:  "adds each <line> last in the memo of a task in any status, in the order given; the lines already there are kept",
+		Args:  cobra.MinimumNArgs(2),
+		RunE: withTask(e, func(id int, lines []string) int {
+			c, err := client()
+			if err != nil {
+				return fail(e.stderr, err, exitFail)
+			}
+			t, err := c.Get(id)
+			if err != nil {
+				return fail(e.stderr, err, exitFail)
+			}
+			if t, err = c.Patch(id, map[string]any{"memo": slices.Concat(t.Memo, lines)}); err != nil {
+				return fail(e.stderr, err, exitFail)
+			}
+			return emit(e.stdout, result{Action: "task memo add", ID: t.Id, Status: t.Status, Memo: lines})
+		}),
+	})
+	return cmd
+}
+
 // checklist returns the task with id and its checklist, in order.
 func checklist(c *api.Client, id int) (api.Task, []api.Item, error) {
 	t, err := c.Get(id)
@@ -407,7 +437,7 @@ func taskSchemaCmd(e *env) *cobra.Command {
 	return cmd
 }
 
-// document is a task as task read prints it: its frontmatter, then its title and why it was canceled.
+// document is a task as task read prints it: its frontmatter, then its title, why it was canceled, and its memo.
 func document(t api.Task) string {
 	m := metaOf(t)
 	return m.render() + renderBody(t)
@@ -417,7 +447,7 @@ func taskReadCmd(e *env) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "read <id>",
 		Short:   "print a task, whatever its status",
-		Long:    "prints a task as markdown to read: its frontmatter block, then its title and why it was canceled",
+		Long:    "prints a task as markdown to read: its frontmatter block, then its title, why it was canceled, and its memo",
 		GroupID: "read",
 		Args:    cobra.ExactArgs(1),
 		RunE: withTask(e, func(id int, _ []string) int {

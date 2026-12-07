@@ -29,6 +29,7 @@ nabu task item add <id> "<line>"...        # add lines last in a task's checklis
 nabu task item ls <id>                     # a task's checklist: number, [x] or [ ], text
 nabu task item check <id> <n>...           # mark lines done, each by its number in item ls
 nabu task item uncheck <id> <n>...         # mark lines not done again
+nabu task memo add <id> "<line>"...        # add lines last in a task's memo, one per argument
 nabu task ls [status] [--json]             # status, title, created; --json adds id, the frontmatter, and the body
 nabu task read <id>                        # a task's content as markdown, any status
 nabu task schema                             # the rules a write must meet, as JSON Schema
@@ -72,17 +73,22 @@ shell reads an unquoted `#` as a comment. Find a task's id with
    order. When a step is finished, read the numbers with `task item ls`
    and run `nabu task item check <id> <n>`; `task item uncheck` undoes it.
    Editing a line happens in the viewer.
-6. **Mark a wait with `task set --waiting`.** When the user has done their
+6. **Note what happened with `task memo add`.** When the user asks to
+   leave a note on a task (what was done, decided, or learned), add it to
+   its memo, one argument per line, each within the line limit
+   `task schema` gives. The memo keeps its lines; editing or removing one
+   happens in the viewer.
+7. **Mark a wait with `task set --waiting`.** When the user has done their
    part and waits on someone else (a reply, a review), keep the task todo
    and run `nabu task set <id> --waiting "<who or what>"`;
    `--clear-waiting` when the ball is back. Do not write the wait into the
    body as well.
-7. **Report the id and the frontmatter.** After a write, tell the user
+8. **Report the id and the frontmatter.** After a write, tell the user
    the title, the id as `#<id>`, and the status nabu printed. After
    `task new` and `task set`, also show the `frontmatter` nabu printed, as a YAML block in the order nabu prints
    it, so the user can correct an `area` or `project` you chose on the
    spot.
-8. **Fix what the API refuses.** nabu exits 2 with the API's reason when a
+9. **Fix what the API refuses.** nabu exits 2 with the API's reason when a
    body or a value breaks the rules (a reason line too long, a canceled task
    without a reason); rewrite and run the command again.
 

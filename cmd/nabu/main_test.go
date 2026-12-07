@@ -441,6 +441,30 @@ func TestTaskItemAddViaCLI(t *testing.T) {
 	nabu(exitFail, "", "task", "item", "add", "9", "x")
 }
 
+func TestTaskMemoAddViaCLI(t *testing.T) {
+	f, nabu := newAPI(t)
+	nabu(exitOK, content("Ok"), "task", "new", "--area", "work")
+	nabu(exitUsage, "", "task", "memo", "add", "1")
+	nabu(exitUsage, "", "task", "memo", "add", "ok", "x")
+	nabu(exitOK, "", "task", "memo", "add", "1", "first")
+	if got := nabu(exitOK, "", "task", "memo", "add", "1", "second", "third"); !strings.Contains(got, `"second"`) || strings.Contains(got, `"first"`) {
+		t.Fatalf("memo add: %s", got)
+	}
+	// the lines already there are kept, and the new ones go last
+	if got := f.tasks[1].Memo; !slices.Equal(got, []string{"first", "second", "third"}) {
+		t.Fatalf("memo: %q", got)
+	}
+	if got := nabu(exitOK, "", "task", "read", "1"); !strings.Contains(got, "## Memo\n\n- first\n- second\n- third\n") {
+		t.Fatalf("read: %s", got)
+	}
+	// a line over the limit changes nothing
+	nabu(exitUsage, "", "task", "memo", "add", "1", strings.Repeat("あ", 46))
+	if got := f.tasks[1].Memo; len(got) != 3 {
+		t.Fatalf("memo after a refused line: %q", got)
+	}
+	nabu(exitFail, "", "task", "memo", "add", "9", "x")
+}
+
 func TestTaskItemCheckViaCLI(t *testing.T) {
 	f, nabu := newAPI(t)
 	nabu(exitOK, content("Other"), "task", "new", "--area", "work")
@@ -532,6 +556,9 @@ func TestRenderBodyLeavesOutAnEmptyReason(t *testing.T) {
 	}
 	if strings.Contains(renderBody(api.Task{Title: "T"}), "Why canceled") {
 		t.Fatal("an empty reason is rendered")
+	}
+	if got := renderBody(api.Task{Title: "T", WhyCanceled: []string{"w"}, Memo: []string{"m"}}); got != "# T\n\n## Why canceled\n\n- w\n\n## Memo\n\n- m\n" {
+		t.Fatalf("%q", got)
 	}
 }
 
