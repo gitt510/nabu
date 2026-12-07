@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import {
+  AddLine,
   ErrorText,
   Form,
   Group,
@@ -13,8 +14,9 @@ import {
 } from "./ui";
 
 /**
- * task の Memo：やったこと、思ったことの行。足すのは MemoDialog から。行が無ければ何も出さない。
- * 行は文字を押してその場で直し（Enter か欄の外で保存、Esc でやめる。空にして保存すると消える）、ゴミ箱で消す。onSave は memo 全体を送り、断られたら理由を返す
+ * task の Memo：やったこと、思ったことの行。Checklist と同じ形で、足すのは下の欄から、
+ * 行は文字を押してその場で直し（Enter か欄の外で保存、Esc でやめる。空にして保存すると消える）、ゴミ箱で消す。
+ * onSave は memo 全体を送り、断られたら理由を返す
  */
 export function Memo({
   lines,
@@ -23,6 +25,7 @@ export function Memo({
   lines: string[];
   onSave: (memo: string[]) => Promise<string | undefined>;
 }) {
+  const [text, setText] = useState("");
   // 直している行は 1 つだけ
   const [editing, setEditing] = useState<{ i: number; text: string } | null>(null);
   const [error, setError] = useState<string>();
@@ -31,6 +34,10 @@ export function Memo({
     const problem = await onSave(memo);
     setError(problem);
     return !problem;
+  };
+  const add = async () => {
+    if (!text.trim()) return;
+    if (await save([...lines, text.trim()])) setText("");
   };
   const edit = async () => {
     if (!editing) return;
@@ -66,12 +73,21 @@ export function Memo({
     </Group>
   );
 
-  // 空なら段ごと出さない。足すのは TaskDetail の menu の Add memo から
-  if (!lines.length) return null;
+  const adder = (
+    <AddLine
+      label="New note"
+      placeholder="Add a note…"
+      value={text}
+      onChange={setText}
+      onSubmit={() => void add()}
+    />
+  );
+
   return (
     <Passage title="Memo">
       <Stack gap="xs">
         {lines.map(row)}
+        {adder}
         <ErrorText>{error}</ErrorText>
       </Stack>
     </Passage>

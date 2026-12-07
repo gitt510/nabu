@@ -27,7 +27,7 @@ const linesOf = (text: string) =>
 const count = (n: number) => (n ? `${n} line${n === 1 ? "" : "s"}` : undefined);
 
 /**
- * task を足す。題の下に、開いた task と同じ Details・Checklist・Memo の段を区切って並べ、どれも最初は畳んでおく。
+ * task を足す。題の下に、開いた task と同じ Meta・Checklist・Memo の段を区切って並べ、どれも最初は畳んでおく。
  * 題だけ書いて Enter で足せる。畳んだ段には入れたものの要約を添える。
  * 作ってから Checklist と Memo を書き足すので、途中で断られたら、その時点までの task は残る
  */
@@ -90,8 +90,8 @@ export function NewTaskDialog({
           <FoldSections
             items={[
               {
-                value: "details",
-                title: "Details",
+                value: "meta",
+                title: "Meta",
                 hint: [scheduled && fmt(scheduled), area, project.trim()]
                   .filter(Boolean)
                   .join(" · "),
