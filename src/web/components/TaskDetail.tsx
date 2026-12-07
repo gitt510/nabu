@@ -81,15 +81,7 @@ export function TaskDetail({ task, onChanged }: { task: TaskView; onChanged: () 
         </Passage>
       ) : null}
       <Checklist key={`checklist-${task.id}`} taskId={task.id} />
-      <Memo
-        key={task.id}
-        lines={task.memo}
-        onSave={async (memo) => {
-          const problem = await patch(task.id, { memo });
-          if (!problem) onChanged();
-          return problem;
-        }}
-      />
+      <Memo key={`memo-${task.id}`} taskId={task.id} />
     </Stack>
   );
 }

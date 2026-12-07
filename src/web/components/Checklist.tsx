@@ -1,8 +1,8 @@
 import { useState } from "react";
 
-import type { Item } from "../../api/schema";
-import { addItem, deleteItem, patchItem } from "../api";
-import { useChecklist } from "../hooks/useChecklist";
+import type { ChecklistItem as Item } from "../../api/schema";
+import { addChecklistItem, checklistPath, deleteChecklistItem, patchChecklistItem } from "../api";
+import { useTaskList } from "../hooks/useTaskList";
 import {
   AddLine,
   Caption,
@@ -19,11 +19,11 @@ import {
 } from "./ui";
 
 /**
- * task の Checklist：手順の行を並べ、ここで付け外しする。足すのは下の欄から、行は文字を押してその場で直し（Enter か欄の外で保存、Esc でやめる。空にして保存すると消える）、ゴミ箱で消す。
+ * task の Checklist：手順の item を並べ、ここで付け外しする。足すのは下の欄から、行は文字を押してその場で直し（Enter か欄の外で保存、Esc でやめる。空にして保存すると消える）、ゴミ箱で消す。
  * 行を全部付けても task の status は変えない
  */
 export function Checklist({ taskId }: { taskId: number }) {
-  const { items, error, write } = useChecklist(taskId);
+  const { rows: items, error, write } = useTaskList<Item>(checklistPath(taskId));
   const [text, setText] = useState("");
   // 直している行は 1 つだけ
   const [editing, setEditing] = useState<{ id: number; text: string } | null>(null);
@@ -45,7 +45,7 @@ export function Checklist({ taskId }: { taskId: number }) {
     if (
       !(await write(
         (xs) => [...xs, draft],
-        () => addItem(taskId, line),
+        () => addChecklistItem(taskId, line),
       ))
     )
       setText(line);
@@ -60,8 +60,8 @@ export function Checklist({ taskId }: { taskId: number }) {
     setEditing(null);
     if (next === i.text) return;
     await (next
-      ? write(set(i.id, { text: next }), () => patchItem(i.id, { text: next }))
-      : write(drop(i.id), () => deleteItem(i.id)));
+      ? write(set(i.id, { text: next }), () => patchChecklistItem(i.id, { text: next }))
+      : write(drop(i.id), () => deleteChecklistItem(i.id)));
   };
 
   const row = (i: Item) => (
@@ -69,7 +69,9 @@ export function Checklist({ taskId }: { taskId: number }) {
       <CheckMark
         label={i.text}
         checked={i.done}
-        onChange={(v) => void write(set(i.id, { done: v }), () => patchItem(i.id, { done: v }))}
+        onChange={(v) =>
+          void write(set(i.id, { done: v }), () => patchChecklistItem(i.id, { done: v }))
+        }
       />
       {editing?.id === i.id ? (
         <Form onSubmit={() => void rename(i)}>
@@ -93,7 +95,7 @@ export function Checklist({ taskId }: { taskId: number }) {
       <IconButton
         label="Delete"
         icon={TrashIcon}
-        onClick={() => void write(drop(i.id), () => deleteItem(i.id))}
+        onClick={() => void write(drop(i.id), () => deleteChecklistItem(i.id))}
       />
     </Group>
   );

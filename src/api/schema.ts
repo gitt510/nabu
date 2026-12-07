@@ -8,9 +8,8 @@ export const AREAS = ["work", "personal"] as const;
 // LINE_LIMIT is the most characters a section line may carry: one fact a reader takes in at a glance.
 export const LINE_LIMIT = 45;
 
-// SECTIONS are the lists of lines a task carries: the reason a canceled task was closed, then the memo its
-// owner adds while working on it.
-export const SECTIONS = ["why_canceled", "memo"] as const;
+// SECTIONS are the lists of lines a task carries in its row: the reason a canceled task was closed.
+export const SECTIONS = ["why_canceled"] as const;
 export const LISTS = ["tickets", "prs", "links"] as const;
 
 // The ids name the schemas the OpenAPI document shares as components, so a generated client names its types.
@@ -74,9 +73,6 @@ export const Task = z
     prs: urls,
     links: urls,
     why_canceled: whyCanceled,
-    memo: section.meta({
-      description: "what the owner did or thought while working on the task, one note per line",
-    }),
     created: z.string(),
     updated: z.string(),
   })
@@ -117,8 +113,8 @@ export const day = z
   .regex(/^\d{4}-\d{2}-\d{2}$/, "must be a date (2026-10-26)")
   .refine((s) => !Number.isNaN(Date.parse(s)), "must be a date that exists");
 
-// Item is one line of a task's checklist as /api/items returns it.
-export const Item = z
+// ChecklistItem is one item of a task's checklist.
+export const ChecklistItem = z
   .strictObject({
     id: z.number().int(),
     task_id: z.number().int(),
@@ -128,14 +124,35 @@ export const Item = z
     created: z.string(),
     updated: z.string(),
   })
-  .meta({ id: "Item" });
-export type Item = z.output<typeof Item>;
+  .meta({ id: "ChecklistItem" });
+export type ChecklistItem = z.output<typeof ChecklistItem>;
 
-// ItemCreate is POST /api/items: a new line, not done, last in its task's checklist.
-export const ItemCreate = Item.pick({ task_id: true, text: true });
+// ChecklistItemCreate is a new item, not done, last in its task's checklist.
+export const ChecklistItemCreate = ChecklistItem.pick({ text: true });
 
-// ItemPatch is PATCH /api/items/:id: any field but the task it belongs to.
-export const ItemPatch = Item.pick({ text: true, position: true, done: true }).partial();
+// ChecklistItemPatch changes any field of an item but the task it belongs to.
+export const ChecklistItemPatch = ChecklistItem.pick({
+  text: true,
+  position: true,
+  done: true,
+}).partial();
+
+// MemoEntry is one entry of a task's memo: what its owner did or thought while working on it. Entries keep
+// the order they were added in.
+export const MemoEntry = z
+  .strictObject({
+    id: z.number().int(),
+    task_id: z.number().int(),
+    text: line,
+    created: z.string(),
+    updated: z.string(),
+  })
+  .meta({ id: "MemoEntry" });
+export type MemoEntry = z.output<typeof MemoEntry>;
+
+// MemoEntryCreate is a new entry, last in its task's memo; MemoEntryPatch rewrites one.
+export const MemoEntryCreate = MemoEntry.pick({ text: true });
+export const MemoEntryPatch = MemoEntry.pick({ text: true });
 
 // whole checks what no single field can: a canceled task says why, and only a canceled task does. It has no
 // JSON Schema form, so whyCanceled says it in words.

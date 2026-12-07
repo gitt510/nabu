@@ -52,12 +52,13 @@ agent: nabu task new --area work --pr https://github.com/o/r/pull/68
 
 ### Overview
 
-- A task lives in Cloudflare D1, and the Worker's `/api/tasks` is the only way in
+- A task lives in Cloudflare D1, and the Worker's `/api` is the only way in
 - A task is named by its id, the number the viewer shows as `#6`
 - A task's status is one of `todo`, `done`, `canceled`, set by `nabu task done`, `nabu task cancel`, and `nabu task reopen`
 - A task is its title and its frontmatter: `area`, `project`, `scheduled`, `waiting`, `tickets`, `prs`, and `links`
 - A canceled task also carries `why_canceled`, and no other task does
-- A task also carries `memo`, lines of what was done or thought, added one at a time in the viewer
+- A task holds a checklist of items, each done or not, under `/api/tasks/{id}/checklist/items`
+- A task holds a memo of entries, each one thing done or thought, under `/api/tasks/{id}/memo/entries`
 - `nabu task new` and `nabu task replace` take the title as JSON, and `nabu task read` prints the task as markdown
 - The API refuses a task out of shape, so no stored task is out of shape
 - Every write keeps the task before and after it as an event

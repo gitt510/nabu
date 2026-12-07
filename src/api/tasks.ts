@@ -105,7 +105,6 @@ export const tasks = new OpenAPIHono<{ Bindings: Env }>({ defaultHook: hook })
         ...fields,
         status: "todo",
         why_canceled: [],
-        memo: [],
         project: fields.project ?? null,
         scheduled: fields.scheduled ?? null,
         waiting: fields.waiting ?? null,
@@ -155,7 +154,7 @@ export const tasks = new OpenAPIHono<{ Bindings: Env }>({ defaultHook: hook })
       path: "/{id}",
       request: { params },
       responses: {
-        204: { description: "deleted with its checklist; its events stay" },
+        204: { description: "deleted with its checklist and memo; its events stay" },
         404: failure("no such task"),
       },
     }),
@@ -164,7 +163,8 @@ export const tasks = new OpenAPIHono<{ Bindings: Env }>({ defaultHook: hook })
       if (!row) return c.json({ error: "no such task" }, 404);
       await c.env.DB.batch([
         event(c.env.DB, "delete", row.id, toTask(row), null),
-        c.env.DB.prepare("DELETE FROM items WHERE task_id = ?").bind(row.id),
+        c.env.DB.prepare("DELETE FROM checklist_items WHERE task_id = ?").bind(row.id),
+        c.env.DB.prepare("DELETE FROM memo_entries WHERE task_id = ?").bind(row.id),
         c.env.DB.prepare("DELETE FROM tasks WHERE id = ?").bind(row.id),
       ]);
       return c.body(null, 204);

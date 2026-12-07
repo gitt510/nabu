@@ -45,15 +45,8 @@ func (e Status) Valid() bool {
 // Area defines model for Area.
 type Area string
 
-// Habit defines model for Habit.
-type Habit struct {
-	Done  bool   `json:"done"`
-	Id    int    `json:"id"`
-	Title string `json:"title"`
-}
-
-// Item defines model for Item.
-type Item struct {
+// ChecklistItem defines model for ChecklistItem.
+type ChecklistItem struct {
 	Created string `json:"created"`
 	Done    bool   `json:"done"`
 	Id      int    `json:"id"`
@@ -65,6 +58,22 @@ type Item struct {
 	Updated  string  `json:"updated"`
 }
 
+// Habit defines model for Habit.
+type Habit struct {
+	Done  bool   `json:"done"`
+	Id    int    `json:"id"`
+	Title string `json:"title"`
+}
+
+// MemoEntry defines model for MemoEntry.
+type MemoEntry struct {
+	Created string `json:"created"`
+	Id      int    `json:"id"`
+	TaskId  int    `json:"task_id"`
+	Text    string `json:"text"`
+	Updated string `json:"updated"`
+}
+
 // Status defines model for Status.
 type Status string
 
@@ -74,11 +83,8 @@ type Task struct {
 	Created string `json:"created"`
 
 	// Id the number the task keeps for life
-	Id    int      `json:"id"`
-	Links []string `json:"links"`
-
-	// Memo what the owner did or thought while working on the task, one note per line
-	Memo      []string `json:"memo"`
+	Id        int      `json:"id"`
+	Links     []string `json:"links"`
 	Project   *string  `json:"project"`
 	Prs       []string `json:"prs"`
 	Scheduled *string  `json:"scheduled"`
@@ -90,6 +96,15 @@ type Task struct {
 
 	// WhyCanceled why the task was decided against; a canceled task needs one line at least, and no other task has one
 	WhyCanceled []string `json:"why_canceled"`
+}
+
+// PatchApiChecklistItemsIdJSONBody defines parameters for PatchApiChecklistItemsId.
+type PatchApiChecklistItemsIdJSONBody struct {
+	Done *bool `json:"done,omitempty"`
+
+	// Position the order in the checklist, smallest first
+	Position *float32 `json:"position,omitempty"`
+	Text     *string  `json:"text,omitempty"`
 }
 
 // GetApiHabitsParams defines parameters for GetApiHabits.
@@ -107,24 +122,9 @@ type PatchApiHabitsIdJSONBody struct {
 	Title string `json:"title"`
 }
 
-// GetApiItemsParams defines parameters for GetApiItems.
-type GetApiItemsParams struct {
-	TaskId *int `form:"task_id,omitempty" json:"task_id,omitempty"`
-}
-
-// PostApiItemsJSONBody defines parameters for PostApiItems.
-type PostApiItemsJSONBody struct {
-	TaskId int    `json:"task_id"`
-	Text   string `json:"text"`
-}
-
-// PatchApiItemsIdJSONBody defines parameters for PatchApiItemsId.
-type PatchApiItemsIdJSONBody struct {
-	Done *bool `json:"done,omitempty"`
-
-	// Position the order in the checklist, smallest first
-	Position *float32 `json:"position,omitempty"`
-	Text     *string  `json:"text,omitempty"`
+// PatchApiMemoEntriesIdJSONBody defines parameters for PatchApiMemoEntriesId.
+type PatchApiMemoEntriesIdJSONBody struct {
+	Text string `json:"text"`
 }
 
 // PostApiTasksJSONBody defines parameters for PostApiTasks.
@@ -141,11 +141,8 @@ type PostApiTasksJSONBody struct {
 
 // PatchApiTasksIdJSONBody defines parameters for PatchApiTasksId.
 type PatchApiTasksIdJSONBody struct {
-	Area  *Area     `json:"area,omitempty"`
-	Links *[]string `json:"links,omitempty"`
-
-	// Memo what the owner did or thought while working on the task, one note per line
-	Memo      *[]string `json:"memo,omitempty"`
+	Area      *Area     `json:"area,omitempty"`
+	Links     *[]string `json:"links,omitempty"`
 	Project   *string   `json:"project,omitempty"`
 	Prs       *[]string `json:"prs,omitempty"`
 	Scheduled *string   `json:"scheduled,omitempty"`
@@ -158,20 +155,36 @@ type PatchApiTasksIdJSONBody struct {
 	WhyCanceled *[]string `json:"why_canceled,omitempty"`
 }
 
+// PostApiTasksIdChecklistItemsJSONBody defines parameters for PostApiTasksIdChecklistItems.
+type PostApiTasksIdChecklistItemsJSONBody struct {
+	Text string `json:"text"`
+}
+
+// PostApiTasksIdMemoEntriesJSONBody defines parameters for PostApiTasksIdMemoEntries.
+type PostApiTasksIdMemoEntriesJSONBody struct {
+	Text string `json:"text"`
+}
+
+// PatchApiChecklistItemsIdJSONRequestBody defines body for PatchApiChecklistItemsId for application/json ContentType.
+type PatchApiChecklistItemsIdJSONRequestBody PatchApiChecklistItemsIdJSONBody
+
 // PostApiHabitsJSONRequestBody defines body for PostApiHabits for application/json ContentType.
 type PostApiHabitsJSONRequestBody PostApiHabitsJSONBody
 
 // PatchApiHabitsIdJSONRequestBody defines body for PatchApiHabitsId for application/json ContentType.
 type PatchApiHabitsIdJSONRequestBody PatchApiHabitsIdJSONBody
 
-// PostApiItemsJSONRequestBody defines body for PostApiItems for application/json ContentType.
-type PostApiItemsJSONRequestBody PostApiItemsJSONBody
-
-// PatchApiItemsIdJSONRequestBody defines body for PatchApiItemsId for application/json ContentType.
-type PatchApiItemsIdJSONRequestBody PatchApiItemsIdJSONBody
+// PatchApiMemoEntriesIdJSONRequestBody defines body for PatchApiMemoEntriesId for application/json ContentType.
+type PatchApiMemoEntriesIdJSONRequestBody PatchApiMemoEntriesIdJSONBody
 
 // PostApiTasksJSONRequestBody defines body for PostApiTasks for application/json ContentType.
 type PostApiTasksJSONRequestBody PostApiTasksJSONBody
 
 // PatchApiTasksIdJSONRequestBody defines body for PatchApiTasksId for application/json ContentType.
 type PatchApiTasksIdJSONRequestBody PatchApiTasksIdJSONBody
+
+// PostApiTasksIdChecklistItemsJSONRequestBody defines body for PostApiTasksIdChecklistItems for application/json ContentType.
+type PostApiTasksIdChecklistItemsJSONRequestBody PostApiTasksIdChecklistItemsJSONBody
+
+// PostApiTasksIdMemoEntriesJSONRequestBody defines body for PostApiTasksIdMemoEntries for application/json ContentType.
+type PostApiTasksIdMemoEntriesJSONRequestBody PostApiTasksIdMemoEntriesJSONBody

@@ -29,9 +29,12 @@ type fakeAPI struct {
 	next int
 	// last is the JSON body of the last write, as the CLI sent it.
 	last map[string]any
-	// items are the checklist lines added, in order; a removed line stays,
+	// items are the checklist items added, in order; a removed item stays,
 	// belonging to no task.
-	items []api.Item
+	items []api.ChecklistItem
+	// entries are the memo entries added, in order; a removed entry stays,
+	// belonging to no task.
+	entries []api.MemoEntry
 }
 
 func (f *fakeAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -65,33 +68,41 @@ func (f *fakeAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		})
 		_ = json.NewEncoder(w).Encode(out)
 		return
-	case r.Method == http.MethodPost && r.URL.Path == "/api/items":
-		var it api.Item
-		b, _ := json.Marshal(f.last)
-		_ = json.Unmarshal(b, &it)
-		if strings.TrimSpace(it.Text) == "" {
+	case r.URL.Path == fmt.Sprintf("/api/tasks/%d/checklist/items", id):
+		if _, ok := f.tasks[id]; !ok {
+			refuse(404, "no such task")
+			return
+		}
+		if r.Method == http.MethodGet {
+			out := []api.ChecklistItem{}
+			for _, it := range f.items {
+				if it.TaskId == id {
+					out = append(out, it)
+				}
+			}
+			_ = json.NewEncoder(w).Encode(out)
+			return
+		}
+		text, _ := f.last["text"].(string)
+		if strings.TrimSpace(text) == "" {
 			refuse(422, "text: must not be blank")
 			return
 		}
-		it.Id = len(f.items) + 1
+		it := api.ChecklistItem{Id: len(f.items) + 1, TaskId: id, Text: text}
 		f.items = append(f.items, it)
 		w.WriteHeader(201)
 		_ = json.NewEncoder(w).Encode(it)
 		return
-	case r.Method == http.MethodGet && r.URL.Path == "/api/items":
-		out := []api.Item{}
-		for _, it := range f.items {
-			if fmt.Sprint(it.TaskId) == r.URL.Query().Get("task_id") {
-				out = append(out, it)
-			}
-		}
-		_ = json.NewEncoder(w).Encode(out)
-		return
-	case r.Method == http.MethodPatch && strings.HasPrefix(r.URL.Path, "/api/items/"):
+	case strings.HasPrefix(r.URL.Path, "/api/checklist-items/"):
 		n := 0
-		_, _ = fmt.Sscanf(r.URL.Path, "/api/items/%d", &n)
-		if n < 1 || n > len(f.items) {
+		_, _ = fmt.Sscanf(r.URL.Path, "/api/checklist-items/%d", &n)
+		if n < 1 || n > len(f.items) || f.items[n-1].TaskId == 0 {
 			refuse(404, "no such item")
+			return
+		}
+		if r.Method == http.MethodDelete {
+			f.items[n-1].TaskId = 0
+			w.WriteHeader(204)
 			return
 		}
 		if done, ok := f.last["done"].(bool); ok {
@@ -106,15 +117,60 @@ func (f *fakeAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		_ = json.NewEncoder(w).Encode(f.items[n-1])
 		return
-	case r.Method == http.MethodDelete && strings.HasPrefix(r.URL.Path, "/api/items/"):
-		n := 0
-		_, _ = fmt.Sscanf(r.URL.Path, "/api/items/%d", &n)
-		if n < 1 || n > len(f.items) || f.items[n-1].TaskId == 0 {
-			refuse(404, "no such item")
+	case r.URL.Path == fmt.Sprintf("/api/tasks/%d/memo/entries", id):
+		if _, ok := f.tasks[id]; !ok {
+			refuse(404, "no such task")
 			return
 		}
-		f.items[n-1].TaskId = 0
-		w.WriteHeader(204)
+		if r.Method == http.MethodGet {
+			out := []api.MemoEntry{}
+			for _, en := range f.entries {
+				if en.TaskId == id {
+					out = append(out, en)
+				}
+			}
+			_ = json.NewEncoder(w).Encode(out)
+			return
+		}
+		text, _ := f.last["text"].(string)
+		if err := entryText(text); err != nil {
+			refuse(422, err.Error())
+			return
+		}
+		en := api.MemoEntry{Id: len(f.entries) + 1, TaskId: id, Text: text}
+		f.entries = append(f.entries, en)
+		w.WriteHeader(201)
+		_ = json.NewEncoder(w).Encode(en)
+		return
+	case r.Method == http.MethodGet && r.URL.Path == "/api/memo-entries":
+		out := []api.MemoEntry{}
+		for _, en := range f.entries {
+			if en.TaskId != 0 {
+				out = append(out, en)
+			}
+		}
+		slices.SortStableFunc(out, func(a, b api.MemoEntry) int { return a.TaskId - b.TaskId })
+		_ = json.NewEncoder(w).Encode(out)
+		return
+	case strings.HasPrefix(r.URL.Path, "/api/memo-entries/"):
+		n := 0
+		_, _ = fmt.Sscanf(r.URL.Path, "/api/memo-entries/%d", &n)
+		if n < 1 || n > len(f.entries) || f.entries[n-1].TaskId == 0 {
+			refuse(404, "no such entry")
+			return
+		}
+		if r.Method == http.MethodDelete {
+			f.entries[n-1].TaskId = 0
+			w.WriteHeader(204)
+			return
+		}
+		text, _ := f.last["text"].(string)
+		if err := entryText(text); err != nil {
+			refuse(422, err.Error())
+			return
+		}
+		f.entries[n-1].Text = text
+		_ = json.NewEncoder(w).Encode(f.entries[n-1])
 		return
 	case r.Method == http.MethodPost && r.URL.Path == "/api/tasks":
 		t := api.Task{Status: api.Todo, Created: "2026-10-06T09:00:00+09:00", Updated: "2026-10-06T09:00:00+09:00"}
@@ -163,13 +219,25 @@ func overlay(t *api.Task, fields map[string]any) error {
 	b, _ = json.Marshal(m)
 	*t = api.Task{}
 	_ = json.Unmarshal(b, t)
-	for _, l := range slices.Concat(t.WhyCanceled, t.Memo) {
+	for _, l := range t.WhyCanceled {
 		if utf8.RuneCountInString(l) > 45 {
-			return errors.New("memo.0: must be at most 45 characters")
+			return errors.New("why_canceled.0: must be at most 45 characters")
 		}
 	}
 	if (t.Status == api.Canceled) != (len(t.WhyCanceled) > 0) {
 		return errors.New("a canceled task needs why_canceled, and no other task has one")
+	}
+	return nil
+}
+
+// entryText applies the rules of a memo entry a CLI test can reach: not
+// blank, and the line limit.
+func entryText(text string) error {
+	if strings.TrimSpace(text) == "" {
+		return errors.New("text: must not be blank")
+	}
+	if utf8.RuneCountInString(text) > 45 {
+		return errors.New("text: must be at most 45 characters")
 	}
 	return nil
 }
@@ -313,7 +381,7 @@ func TestTaskNewViaCLI(t *testing.T) {
 	for _, args := range [][]string{
 		{"task", "new", "--area", "work", "--content", body("Ok")},
 		{"task", "new", "--area", "work", "--content", "[]"},
-		{"task", "new", "--area", "work", "--content", `{"title": "Ok", "memo": ["` + strings.Repeat("あ", 46) + `"]}`},
+		{"task", "new", "--area", "work", "--content", `{"title": "Ok", "why_canceled": ["` + strings.Repeat("あ", 46) + `"]}`},
 	} {
 		nabu(exitUsage, "", args...)
 	}
@@ -443,20 +511,31 @@ func TestTaskDoneCancelReopenRmViaCLI(t *testing.T) {
 	}
 }
 
-func TestTaskItemAddViaCLI(t *testing.T) {
+func TestTaskChecklistAddViaCLI(t *testing.T) {
 	f, nabu := newAPI(t)
 	nabu(exitOK, content("Ok"), "task", "new", "--area", "work")
-	nabu(exitUsage, "", "task", "item", "add", "1")
-	nabu(exitUsage, "", "task", "item", "add", "ok", "x")
-	if got := nabu(exitOK, "", "task", "item", "add", "1", "first", "second"); !strings.Contains(got, `"id": 1`) {
+	nabu(exitUsage, "", "task", "checklist", "add", "1")
+	nabu(exitUsage, "", "task", "checklist", "add", "ok", "x")
+	if got := nabu(exitOK, "", "task", "checklist", "add", "1", "first", "second"); !strings.Contains(got, `"id": 1`) {
 		t.Fatalf("item add: %s", got)
 	}
 	id := f.tasks[1].Id
-	if len(f.items) != 2 || f.items[0] != (api.Item{Id: 1, TaskId: id, Text: "first"}) || f.items[1] != (api.Item{Id: 2, TaskId: id, Text: "second"}) {
+	if len(f.items) != 2 || f.items[0] != (api.ChecklistItem{Id: 1, TaskId: id, Text: "first"}) || f.items[1] != (api.ChecklistItem{Id: 2, TaskId: id, Text: "second"}) {
 		t.Fatalf("items: %+v", f.items)
 	}
-	nabu(exitUsage, "", "task", "item", "add", "1", " ")
-	nabu(exitFail, "", "task", "item", "add", "9", "x")
+	nabu(exitUsage, "", "task", "checklist", "add", "1", " ")
+	nabu(exitFail, "", "task", "checklist", "add", "9", "x")
+}
+
+// memoOf is the text of the memo of the task with id, as the fake API keeps it.
+func memoOf(f *fakeAPI, id int) []string {
+	out := []string{}
+	for _, en := range f.entries {
+		if en.TaskId == id {
+			out = append(out, en.Text)
+		}
+	}
+	return out
 }
 
 func TestTaskMemoAddViaCLI(t *testing.T) {
@@ -469,7 +548,7 @@ func TestTaskMemoAddViaCLI(t *testing.T) {
 		t.Fatalf("memo add: %s", got)
 	}
 	// the lines already there are kept, and the new ones go last
-	if got := f.tasks[1].Memo; !slices.Equal(got, []string{"first", "second", "third"}) {
+	if got := memoOf(f, 1); !slices.Equal(got, []string{"first", "second", "third"}) {
 		t.Fatalf("memo: %q", got)
 	}
 	if got := nabu(exitOK, "", "task", "read", "1"); !strings.Contains(got, "## Memo\n\n- first\n- second\n- third\n") {
@@ -477,7 +556,7 @@ func TestTaskMemoAddViaCLI(t *testing.T) {
 	}
 	// a line over the limit changes nothing
 	nabu(exitUsage, "", "task", "memo", "add", "1", strings.Repeat("あ", 46))
-	if got := f.tasks[1].Memo; len(got) != 3 {
+	if got := memoOf(f, 1); len(got) != 3 {
 		t.Fatalf("memo after a refused line: %q", got)
 	}
 	nabu(exitFail, "", "task", "memo", "add", "9", "x")
@@ -494,7 +573,7 @@ func TestTaskMemoEditAndRmViaCLI(t *testing.T) {
 	if got := nabu(exitOK, "", "task", "memo", "rm", "1", "4", "1"); !strings.Contains(got, `"fourth"`) || !strings.Contains(got, `"first"`) {
 		t.Fatalf("memo rm: %s", got)
 	}
-	if got := f.tasks[1].Memo; !slices.Equal(got, []string{"2nd", "third"}) {
+	if got := memoOf(f, 1); !slices.Equal(got, []string{"2nd", "third"}) {
 		t.Fatalf("memo: %q", got)
 	}
 	// one bad number changes no line
@@ -502,7 +581,7 @@ func TestTaskMemoEditAndRmViaCLI(t *testing.T) {
 	nabu(exitUsage, "", "task", "memo", "rm", "1", "1", "third")
 	nabu(exitFail, "", "task", "memo", "edit", "1", "3", "x")
 	nabu(exitUsage, "", "task", "memo", "edit", "1", "1")
-	if got := f.tasks[1].Memo; len(got) != 2 {
+	if got := memoOf(f, 1); len(got) != 2 {
 		t.Fatalf("memo after a bad number: %q", got)
 	}
 	// the last line can go
@@ -512,57 +591,57 @@ func TestTaskMemoEditAndRmViaCLI(t *testing.T) {
 	}
 }
 
-func TestTaskItemEditAndRmViaCLI(t *testing.T) {
+func TestTaskChecklistEditAndRmViaCLI(t *testing.T) {
 	_, nabu := newAPI(t)
 	nabu(exitOK, content("Ok"), "task", "new", "--area", "work")
-	nabu(exitOK, "", "task", "item", "add", "1", "first", "second", "third")
-	nabu(exitOK, "", "task", "item", "check", "1", "2")
+	nabu(exitOK, "", "task", "checklist", "add", "1", "first", "second", "third")
+	nabu(exitOK, "", "task", "checklist", "check", "1", "2")
 	// an edit keeps whether the line is done
-	nabu(exitOK, "", "task", "item", "edit", "1", "2", "2nd")
-	if got := nabu(exitOK, "", "task", "item", "rm", "1", "3", "1"); !strings.Contains(got, `"third"`) || !strings.Contains(got, `"first"`) {
+	nabu(exitOK, "", "task", "checklist", "edit", "1", "2", "2nd")
+	if got := nabu(exitOK, "", "task", "checklist", "rm", "1", "3", "1"); !strings.Contains(got, `"third"`) || !strings.Contains(got, `"first"`) {
 		t.Fatalf("item rm: %s", got)
 	}
-	if got := nabu(exitOK, "", "task", "item", "ls", "1"); got != "1\t[x]\t2nd\n" {
+	if got := nabu(exitOK, "", "task", "checklist", "ls", "1"); got != "1\t[x]\t2nd\n" {
 		t.Fatalf("item ls: %q", got)
 	}
-	nabu(exitUsage, "", "task", "item", "edit", "1", "1", " ")
-	nabu(exitFail, "", "task", "item", "edit", "1", "2", "x")
-	nabu(exitUsage, "", "task", "item", "edit", "1", "one", "x")
-	nabu(exitFail, "", "task", "item", "rm", "1", "2")
-	nabu(exitUsage, "", "task", "item", "rm", "1")
+	nabu(exitUsage, "", "task", "checklist", "edit", "1", "1", " ")
+	nabu(exitFail, "", "task", "checklist", "edit", "1", "2", "x")
+	nabu(exitUsage, "", "task", "checklist", "edit", "1", "one", "x")
+	nabu(exitFail, "", "task", "checklist", "rm", "1", "2")
+	nabu(exitUsage, "", "task", "checklist", "rm", "1")
 }
 
-func TestTaskItemCheckViaCLI(t *testing.T) {
+func TestTaskChecklistCheckViaCLI(t *testing.T) {
 	f, nabu := newAPI(t)
 	nabu(exitOK, content("Other"), "task", "new", "--area", "work")
 	nabu(exitOK, content("Ok"), "task", "new", "--area", "work")
-	nabu(exitOK, "", "task", "item", "add", "1", "theirs")
-	nabu(exitOK, "", "task", "item", "add", "2", "first", "second", "third")
+	nabu(exitOK, "", "task", "checklist", "add", "1", "theirs")
+	nabu(exitOK, "", "task", "checklist", "add", "2", "first", "second", "third")
 
-	if got := nabu(exitOK, "", "task", "item", "check", "2", "3", "1"); !strings.Contains(got, `"third"`) || !strings.Contains(got, `"first"`) || strings.Contains(got, `"second"`) {
+	if got := nabu(exitOK, "", "task", "checklist", "check", "2", "3", "1"); !strings.Contains(got, `"third"`) || !strings.Contains(got, `"first"`) || strings.Contains(got, `"second"`) {
 		t.Fatalf("item check: %s", got)
 	}
-	if got := nabu(exitOK, "", "task", "item", "ls", "2"); got != "1\t[x]\tfirst\n2\t[ ]\tsecond\n3\t[x]\tthird\n" {
+	if got := nabu(exitOK, "", "task", "checklist", "ls", "2"); got != "1\t[x]\tfirst\n2\t[ ]\tsecond\n3\t[x]\tthird\n" {
 		t.Fatalf("item ls: %q", got)
 	}
 	// a line is numbered within its own task
 	if f.items[0].Done {
 		t.Fatalf("checked a line of another task: %+v", f.items)
 	}
-	nabu(exitOK, "", "task", "item", "uncheck", "2", "1")
-	if got := nabu(exitOK, "", "task", "item", "ls", "2"); !strings.HasPrefix(got, "1\t[ ]\tfirst\n") {
+	nabu(exitOK, "", "task", "checklist", "uncheck", "2", "1")
+	if got := nabu(exitOK, "", "task", "checklist", "ls", "2"); !strings.HasPrefix(got, "1\t[ ]\tfirst\n") {
 		t.Fatalf("item uncheck: %q", got)
 	}
 
 	// one bad number changes no line
-	nabu(exitFail, "", "task", "item", "check", "2", "2", "4")
-	nabu(exitUsage, "", "task", "item", "check", "2", "2", "second")
+	nabu(exitFail, "", "task", "checklist", "check", "2", "2", "4")
+	nabu(exitUsage, "", "task", "checklist", "check", "2", "2", "second")
 	if f.items[2].Done {
 		t.Fatalf("checked a line beside a bad number: %+v", f.items)
 	}
-	nabu(exitUsage, "", "task", "item", "check", "2")
-	nabu(exitFail, "", "task", "item", "check", "9", "1")
-	nabu(exitFail, "", "task", "item", "ls", "9")
+	nabu(exitUsage, "", "task", "checklist", "check", "2")
+	nabu(exitFail, "", "task", "checklist", "check", "9", "1")
+	nabu(exitFail, "", "task", "checklist", "ls", "9")
 }
 
 func TestTaskLsAndGrepViaCLI(t *testing.T) {
@@ -618,13 +697,13 @@ func TestCreatedDateIsLocal(t *testing.T) {
 }
 
 func TestRenderBodyLeavesOutAnEmptyReason(t *testing.T) {
-	if got := renderBody(api.Task{Title: "T", WhyCanceled: []string{"w"}}); got != "# T\n\n## Why canceled\n\n- w\n" {
+	if got := renderBody(api.Task{Title: "T", WhyCanceled: []string{"w"}}, nil); got != "# T\n\n## Why canceled\n\n- w\n" {
 		t.Fatalf("%q", got)
 	}
-	if strings.Contains(renderBody(api.Task{Title: "T"}), "Why canceled") {
+	if strings.Contains(renderBody(api.Task{Title: "T"}, nil), "Why canceled") {
 		t.Fatal("an empty reason is rendered")
 	}
-	if got := renderBody(api.Task{Title: "T", WhyCanceled: []string{"w"}, Memo: []string{"m"}}); got != "# T\n\n## Why canceled\n\n- w\n\n## Memo\n\n- m\n" {
+	if got := renderBody(api.Task{Title: "T", WhyCanceled: []string{"w"}}, []string{"m"}); got != "# T\n\n## Why canceled\n\n- w\n\n## Memo\n\n- m\n" {
 		t.Fatalf("%q", got)
 	}
 }

@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { AREAS, LINE_LIMIT } from "../../api/schema";
-import { addItem, addTask, patch } from "../api";
+import { addChecklistItem, addMemoEntry, addTask } from "../api";
 import { fmt, todayKey } from "../time";
 import {
   Button,
@@ -66,9 +66,9 @@ export function NewTaskDialog({
       scheduled: scheduled ?? undefined,
     });
     if (typeof made === "string") return setError(made);
-    const lines = linesOf(memo);
-    let problem = lines.length ? await patch(made.id, { memo: lines }) : undefined;
-    for (const text of linesOf(checklist)) problem ??= await addItem(made.id, text);
+    let problem: string | undefined;
+    for (const text of linesOf(checklist)) problem ??= await addChecklistItem(made.id, text);
+    for (const text of linesOf(memo)) problem ??= await addMemoEntry(made.id, text);
     onAdded();
     reset();
     // task はもうあるので、欄は空けて、もう一度送って二重に作らないようにする

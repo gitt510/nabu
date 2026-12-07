@@ -1,6 +1,6 @@
 import { marked } from "marked";
 
-import type { Habit, Item, Task } from "../api/schema";
+import type { ChecklistItem, Habit, MemoEntry, Task } from "../api/schema";
 
 /** page が見せる形の task：やめた理由があれば、箇条書きにした HTML を添える */
 export type TaskView = Task & { whyCanceled: string | null };
@@ -54,19 +54,28 @@ export const deleteHabit = (id: number) => send("DELETE", `/api/habits/${id}`);
 export const checkHabit = (id: number, day: string, done: boolean) =>
   send(done ? "PUT" : "DELETE", `/api/habits/${id}/checks/${day}`);
 
-/** task の checklist を、並びの順に読む */
-export async function fetchItems(taskId: number): Promise<Item[]> {
-  const res = await fetch(`/api/items?task_id=${taskId}`, { cache: "no-store" });
-  if (!res.ok) throw new Error(`Couldn't load the checklist (${res.status})`);
-  return (await res.json()) as Item[];
+/** task の checklist の item か memo の entry を、並びの順に全部読む。path はその一覧の場所 */
+export async function fetchList<T>(path: string): Promise<T[]> {
+  const res = await fetch(path, { cache: "no-store" });
+  if (!res.ok) throw new Error(`Couldn't load the list (${res.status})`);
+  return (await res.json()) as T[];
 }
 
-/** checklist の最後に行を足す */
-export const addItem = (taskId: number, text: string) =>
-  send("POST", "/api/items", { task_id: taskId, text });
-export const patchItem = (id: number, fields: Partial<Item>) =>
-  send("PATCH", `/api/items/${id}`, fields);
-export const deleteItem = (id: number) => send("DELETE", `/api/items/${id}`);
+export const checklistPath = (taskId: number) => `/api/tasks/${taskId}/checklist/items`;
+/** checklist の最後に item を足す */
+export const addChecklistItem = (taskId: number, text: string) =>
+  send("POST", checklistPath(taskId), { text });
+export const patchChecklistItem = (id: number, fields: Partial<ChecklistItem>) =>
+  send("PATCH", `/api/checklist-items/${id}`, fields);
+export const deleteChecklistItem = (id: number) => send("DELETE", `/api/checklist-items/${id}`);
+
+export const memoPath = (taskId: number) => `/api/tasks/${taskId}/memo/entries`;
+/** memo の最後に entry を足す */
+export const addMemoEntry = (taskId: number, text: string) =>
+  send("POST", memoPath(taskId), { text });
+export const patchMemoEntry = (id: number, fields: Pick<MemoEntry, "text">) =>
+  send("PATCH", `/api/memo-entries/${id}`, fields);
+export const deleteMemoEntry = (id: number) => send("DELETE", `/api/memo-entries/${id}`);
 
 /** API に書き込む。断られたら理由を返す */
 async function send(method: string, path: string, body?: unknown): Promise<string | undefined> {

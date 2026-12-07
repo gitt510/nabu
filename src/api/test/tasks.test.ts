@@ -49,8 +49,8 @@ describe("/api/tasks", () => {
       project: null,
       tickets: [],
       why_canceled: [],
-      memo: [],
     });
+    expect(created.body).not.toHaveProperty("memo");
     expect(created.body.created).toBe(created.body.updated);
 
     expect(await json(await call("GET", "/api/tasks/1"))).toEqual({
@@ -59,13 +59,6 @@ describe("/api/tasks", () => {
     });
     expect((await json(await call("GET", "/api/tasks"))).body).toEqual([created.body]);
     expect(await events()).toEqual([{ task_id: 1, action: "create" }]);
-  });
-
-  it("keeps the memo a patch writes, line for line", async () => {
-    await call("POST", "/api/tasks", task);
-    const memo = ["schema に memo を足した", "45 文字は少し短いかも"];
-    expect((await json(await call("PATCH", "/api/tasks/1", { memo }))).body.memo).toEqual(memo);
-    expect((await json(await call("GET", "/api/tasks/1"))).body.memo).toEqual(memo);
   });
 
   it("refuses a task out of shape with 422", async () => {
@@ -77,7 +70,7 @@ describe("/api/tasks", () => {
       { ...task, links: ["https://example.com/1", "https://example.com/1"] },
       { ...task, status: "done" },
       { ...task, why_canceled: ["今は使い道がない"] },
-      { ...task, memo: "free notes" },
+      { ...task, memo: ["the memo has entries of its own"] },
     ]) {
       const res = await json(await call("POST", "/api/tasks", bad));
       expect(res.status, JSON.stringify(bad)).toBe(422);
@@ -97,13 +90,6 @@ describe("/api/tasks", () => {
     ]);
   });
 
-  it("refuses a memo line out of shape with 422, and accepts one of exactly the limit", async () => {
-    await call("POST", "/api/tasks", task);
-    for (const line of ["あ".repeat(46), "- 箇条書きの記号", "## AI memo", " "])
-      expect((await call("PATCH", "/api/tasks/1", { memo: [line] })).status, line).toBe(422);
-    expect((await call("PATCH", "/api/tasks/1", { memo: ["あ".repeat(45)] })).status).toBe(200);
-  });
-
   it("files two tasks of the same title as two tasks", async () => {
     await call("POST", "/api/tasks", task);
     expect((await json(await call("POST", "/api/tasks", task))).body.id).toBe(2);
@@ -120,7 +106,6 @@ describe("/api/tasks", () => {
         status: "done",
         project: null,
         waiting: null,
-        memo: ["検証 → 本番の順で切り替わっている"],
       }),
     );
     expect(res.status).toBe(200);
@@ -128,7 +113,6 @@ describe("/api/tasks", () => {
       status: "done",
       project: null,
       waiting: null,
-      memo: ["検証 → 本番の順で切り替わっている"],
     });
 
     const row = await env.DB.prepare(
@@ -192,7 +176,7 @@ describe("/api/schema", () => {
   it("returns the task contract as JSON Schema, the line limit and the areas in it", async () => {
     const res = await json(await call("GET", "/api/schema"));
     expect(res.status).toBe(200);
-    expect(res.body.patch.properties.memo.items.maxLength).toBe(45);
+    expect(res.body.patch.properties.why_canceled.items.maxLength).toBe(45);
     for (const schema of [res.body.create, res.body.patch]) {
       expect(schema.properties.area).toEqual({ $ref: "#/$defs/Area" });
       expect(schema.$defs.Area.enum).toEqual(["work", "personal"]);
