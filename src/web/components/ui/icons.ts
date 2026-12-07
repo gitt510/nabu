@@ -21,6 +21,8 @@ export {
   IconHome as HomeIcon,
   IconHourglass as HourglassIcon,
   IconKeyboard as KeyboardIcon,
+  IconLayoutSidebarLeftCollapse as LayoutSidebarLeftCollapseIcon,
+  IconLayoutSidebarLeftExpand as LayoutSidebarLeftExpandIcon,
   IconLink as LinkIcon,
   IconMoon as MoonIcon,
   IconNotes as NotesIcon,

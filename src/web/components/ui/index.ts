@@ -28,9 +28,8 @@ export { LineInput } from "./LineInput";
 export { LinesInput } from "./LinesInput";
 export { Choice } from "./Choice";
 export { DatePickerButton } from "./DatePickerButton";
-export { CheckFacet, Facet } from "./Facet";
-export { FoldRow } from "./FoldRow";
-export { FoldTable } from "./FoldTable";
+export { CheckFacet } from "./Facet";
+export { type FoldColumn, FoldTable } from "./FoldTable";
 export { Pager } from "./Pager";
 
 // 組み立て
