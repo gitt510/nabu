@@ -9,14 +9,20 @@ import {
   Text,
   UnstyledButton,
 } from "@mantine/core";
-import { useDisclosure, useMediaQuery } from "@mantine/hooks";
+import { useDisclosure, useLocalStorage, useMediaQuery } from "@mantine/hooks";
 
-import { ChevronDownIcon } from "./icons";
+import { IconButton } from "./IconButton";
+import {
+  ChevronDownIcon,
+  LayoutSidebarLeftCollapseIcon,
+  LayoutSidebarLeftExpandIcon,
+} from "./icons";
 
 /**
  * 左の細い列と、右の本文の 2 区画。間に端から端までの区切りの線を引き、本文だけが scroll する。
  * 左には一覧を絞る Facet などを縦に積む。幅が狭いと左の列を本文の上に畳み、summary（今の絞り込み）だけを見せる。
- * 押すと開いて中身を横に並べ、もう一度押すと畳む
+ * 押すと開いて中身を横に並べ、もう一度押すと畳む。
+ * 広い画面では左の列の上端の button で列ごと畳み、開く button だけを残す。畳んだかどうかは次に開いたときも覚えておく
  */
 export function SideColumn({
   side,
@@ -29,6 +35,7 @@ export function SideColumn({
 }) {
   const narrow = useMediaQuery("(max-width: 48em)") ?? false;
   const [opened, { toggle }] = useDisclosure(false);
+  const [hidden, setHidden] = useLocalStorage({ key: "nabu.side-hidden", defaultValue: false });
   if (narrow)
     return (
       <Stack gap={0}>
@@ -54,9 +61,26 @@ export function SideColumn({
     );
   return (
     <Group wrap="nowrap" align="stretch" gap={0} h="100%">
-      <Stack w={220} flex="none" gap="lg" p="md">
-        {side}
-      </Stack>
+      {hidden ? (
+        <Box flex="none" p="xs">
+          <IconButton
+            label="Show filters"
+            icon={LayoutSidebarLeftExpandIcon}
+            onClick={() => setHidden(false)}
+          />
+        </Box>
+      ) : (
+        <Stack w={220} flex="none" gap="lg" p="md">
+          <Group justify="flex-end" mb={-8}>
+            <IconButton
+              label="Hide filters"
+              icon={LayoutSidebarLeftCollapseIcon}
+              onClick={() => setHidden(true)}
+            />
+          </Group>
+          {side}
+        </Stack>
+      )}
       <Divider orientation="vertical" />
       <ScrollArea flex={1} miw={0}>
         <Box>{children}</Box>

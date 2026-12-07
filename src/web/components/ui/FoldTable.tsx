@@ -23,7 +23,7 @@ export type FoldTableRow = {
   cells: Record<string, ReactNode>;
   open: boolean;
   onToggle: () => void;
-  /** 開いた行の右端に置く操作。行を押して閉じないよう、ここの click は行に伝えない */
+  /** 開いた中身の右上に置く操作。ここの click は外へ伝えない */
   actions?: ReactNode;
   /** 開いたときに行の下に、全部の列にまたがって出す中身 */
   detail: ReactNode;
@@ -53,20 +53,19 @@ export function FoldTable({ columns, rows }: { columns: FoldColumn[]; rows: Fold
               {c.onSort ? (
                 <UnstyledButton onClick={c.onSort}>
                   <Group gap={4} wrap="nowrap" justify={c.end ? "flex-end" : undefined}>
-                    <Text span size="xs" fw={700} c="dimmed">
+                    <Text span fw={700}>
                       {c.header}
                     </Text>
                     <SortMark sorted={c.sorted} />
                   </Group>
                 </UnstyledButton>
               ) : (
-                <Text span size="xs" fw={700} c="dimmed">
+                <Text span fw={700}>
                   {c.header}
                 </Text>
               )}
             </Table.Th>
           ))}
-          <Table.Th w={1} aria-label="Actions" />
         </Table.Tr>
       </Table.Thead>
       <Table.Tbody>
@@ -89,17 +88,17 @@ export function FoldTable({ columns, rows }: { columns: FoldColumn[]; rows: Fold
                 )}
               </Table.Td>
             ))}
-            {/* menu は portal に開くが、React の event はここを通って伝わるので、ここで止める */}
-            <Table.Td py={0} onClick={(e) => e.stopPropagation()}>
-              {r.open ? r.actions : null}
-            </Table.Td>
           </Table.Tr>,
           r.open ? (
             <Table.Tr key={`${r.id}-detail`}>
-              <Table.Td colSpan={shown.length + 1}>
-                <Box px="xs" py="sm">
-                  {r.detail}
-                </Box>
+              <Table.Td colSpan={shown.length}>
+                <Group px="xs" py="sm" align="flex-start" wrap="nowrap">
+                  <Box flex={1} miw={0}>
+                    {r.detail}
+                  </Box>
+                  {/* menu は portal に開くが、React の event は DOM でなく React の木を伝うので、ここで止める */}
+                  <Box onClick={(e) => e.stopPropagation()}>{r.actions}</Box>
+                </Group>
               </Table.Td>
             </Table.Tr>
           ) : null,

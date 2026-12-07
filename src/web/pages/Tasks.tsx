@@ -9,7 +9,6 @@ import {
   createFilteredRowModel,
   createSortedRowModel,
   filterFn_arrHas,
-  filterFn_equals,
   rowExpandingFeature,
   rowSortingFeature,
   sortFn_alphanumeric,
@@ -20,16 +19,11 @@ import {
 
 import { AREAS } from "../../api/schema";
 import type { TaskView } from "../api";
-import { STATUS_LABEL } from "../components/states";
-import { TaskDetail } from "../components/TaskDetail";
-import { TaskMenu } from "../components/TaskMenu";
+import { TaskTable } from "../components/TaskTable";
 import {
   Button,
-  Caption,
   CheckFacet,
   EmptyState,
-  Facet,
-  FoldTable,
   Page,
   PageTitle,
   PlusIcon,
@@ -37,13 +31,13 @@ import {
   Stack,
   useHotkeys,
 } from "../components/ui";
-import { fmtDay, instant } from "../time";
+import { instant } from "../time";
 
 // 絞り込み・数え上げ・並べ替え・開閉は TanStack Table に任せ、描くのは FoldTable
 const features = tableFeatures({
   columnFilteringFeature,
   filteredRowModel: createFilteredRowModel(),
-  filterFns: { equals: filterFn_equals, arrHas: filterFn_arrHas },
+  filterFns: { arrHas: filterFn_arrHas },
   columnFacetingFeature,
   facetedRowModel: createFacetedRowModel(),
   facetedUniqueValues: createFacetedUniqueValues(),
@@ -60,11 +54,6 @@ const time = (iso: string | null) => (iso ? instant(iso).getTime() : undefined);
 const helper = createColumnHelper<typeof features, TaskView>();
 const columns = helper.columns([
   helper.accessor("title", { id: "title", sortFn: "alphanumeric" }),
-  helper.accessor((t) => t.project ?? undefined, {
-    id: "project",
-    sortFn: "alphanumeric",
-    sortUndefined: "last",
-  }),
   // area は選んだもののどれかに当たれば残し、何も選んでいなければ絞らない
   helper.accessor("area", { id: "area", filterFn: "arrHas", sortFn: "alphanumeric" }),
   helper.accessor((t) => time(t.scheduled), {
@@ -75,7 +64,7 @@ const columns = helper.columns([
   helper.accessor((t) => time(t.created), { id: "created", sortFn: "basic", sortDescFirst: true }),
   // 閉じた task では閉じた日の代わりになる（閉じた日は持たない）
   helper.accessor((t) => time(t.updated), { id: "updated", sortFn: "basic", sortDescFirst: true }),
-  helper.accessor(stateOf, { id: "state", filterFn: "equals" }),
+  helper.accessor(stateOf, { id: "state", filterFn: "arrHas" }),
   // 絞り込みだけに使う列。予定があるか
   helper.accessor((t) => (t.scheduled ? "scheduled" : "unscheduled"), {
     id: "hasSchedule",
@@ -86,7 +75,7 @@ const columns = helper.columns([
 /**
  * task を並べる page。表の行を押すとその場で開き、もう一度押すと閉じる。開くのは 1 つだけで、URL に残す。
  * 見出しを押すと並べ替え、最初は新しいものから。
- * 左の列の Facet で、開いている task と閉じた task、予定の有無・area を絞る（それぞれに、ほかの軸の絞り込みを効かせた数を添える）
+ * 左の列の CheckFacet で、開いている task と閉じた task、予定の有無・area を絞る（それぞれに、ほかの軸の絞り込みを効かせた数を添える）。最初は開いている task だけ
  */
 export function Tasks({
   tasks,
@@ -104,7 +93,7 @@ export function Tasks({
   // URL が閉じた task を指していれば、閉じた側から見せる
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>(() => {
     const t = tasks.find((t) => String(t.id) === selected);
-    return [{ id: "state", value: t ? stateOf(t) : "open" }];
+    return [{ id: "state", value: [t ? stateOf(t) : "open"] }];
   });
   const table = useTable({
     features,
@@ -126,8 +115,6 @@ export function Tasks({
     initialState: { sorting: [{ id: "created", desc: true }] },
   });
   const rows = table.getRowModel().rows;
-  const state = table.getColumn("state")!;
-  const closed = state.getFilterValue() === "closed";
 
   // いくつも選べる軸。何も選んでいなければ絞らない
   const multi = (id: string, title: string, options: { value: string; label: string }[]) => {
@@ -146,8 +133,7 @@ export function Tasks({
   };
   // 狭い画面で畳んだときに見せる、今の絞り込み
   const summary = [
-    closed ? "Closed" : "Open",
-    ...columnFilters.filter((f) => f.id !== "state").map((f) => (f.value as string[]).join(", ")),
+    ...columnFilters.map((f) => (f.value as string[]).map((v) => LABEL[v] ?? v).join(", ")),
     String(rows.length),
   ].join(" · ");
 
@@ -174,20 +160,8 @@ export function Tasks({
 
   const facets = (
     <>
-      <Facet
-        title="State"
-        data={(["open", "closed"] as const).map((value) => ({
-          value,
-          label: value === "open" ? "Open" : "Closed",
-          count: state.getFacetedUniqueValues().get(value) ?? 0,
-        }))}
-        value={state.getFilterValue() as string}
-        onChange={(value) => state.setFilterValue(value)}
-      />
-      {multi("hasSchedule", "Schedule", [
-        { value: "scheduled", label: "Scheduled" },
-        { value: "unscheduled", label: "Unscheduled" },
-      ])}
+      {multi("state", "State", options(["open", "closed"]))}
+      {multi("hasSchedule", "Schedule", options(["scheduled", "unscheduled"]))}
       {multi(
         "area",
         "Area",
@@ -196,15 +170,9 @@ export function Tasks({
     </>
   );
 
-  const sortable = (id: string, header: string, extra: { end?: boolean; keep?: boolean } = {}) => {
+  const sortable = (id: string) => {
     const column = table.getColumn(id)!;
-    return {
-      id,
-      header,
-      sorted: column.getIsSorted(),
-      onSort: column.getToggleSortingHandler(),
-      ...extra,
-    };
+    return { sorted: column.getIsSorted(), onSort: column.getToggleSortingHandler() };
   };
 
   return (
@@ -221,44 +189,12 @@ export function Tasks({
             Tasks
           </PageTitle>
           {rows.length ? (
-            <FoldTable
-              columns={[
-                sortable("title", "Title", { keep: true }),
-                sortable("scheduled", "Scheduled"),
-                sortable("area", "Area"),
-                sortable("project", "Project"),
-                sortable("created", "Created", { end: true, keep: true }),
-                sortable("updated", "Updated", { end: true }),
-              ]}
-              rows={rows.map((r) => {
-                const t = r.original;
-                return {
-                  id: r.id,
-                  anchor: `task-${r.id}`,
-                  open: r.getIsExpanded(),
-                  onToggle: () => r.toggleExpanded(),
-                  cells: {
-                    title: (
-                      <>
-                        {t.title} <Caption mono>#{t.id}</Caption>
-                      </>
-                    ),
-                    project: t.project ? <Caption>{t.project}</Caption> : null,
-                    area: <Caption>{t.area}</Caption>,
-                    scheduled: t.scheduled ? <Caption mono>{fmtDay(t.scheduled)}</Caption> : null,
-                    created: <Caption mono>{fmtDay(t.created)}</Caption>,
-                    updated: closed ? (
-                      <Caption>
-                        {STATUS_LABEL[t.status]} <Caption mono>{fmtDay(t.updated)}</Caption>
-                      </Caption>
-                    ) : (
-                      <Caption mono>{fmtDay(t.updated)}</Caption>
-                    ),
-                  },
-                  actions: <TaskMenu task={t} onChanged={onChanged} />,
-                  detail: <TaskDetail task={t} onChanged={onChanged} />,
-                };
-              })}
+            <TaskTable
+              tasks={rows.map((r) => r.original)}
+              selected={selected}
+              onToggle={(id) => table.getRow(id).toggleExpanded()}
+              onChanged={onChanged}
+              sort={sortable}
             />
           ) : (
             <EmptyState title="No tasks" description="Try other filters." />
@@ -268,6 +204,15 @@ export function Tasks({
     </SideColumn>
   );
 }
+
+// facet の値の見出し。area は値のまま見せる
+const LABEL: Record<string, string> = {
+  open: "Open",
+  closed: "Closed",
+  scheduled: "Scheduled",
+  unscheduled: "Unscheduled",
+};
+const options = (values: string[]) => values.map((value) => ({ value, label: LABEL[value] }));
 
 const scrollTo = (id: string) =>
   document.getElementById(`task-${id}`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
