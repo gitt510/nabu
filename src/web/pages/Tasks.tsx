@@ -72,25 +72,21 @@ const columns = helper.columns([
     sortFn: "basic",
     sortUndefined: "last",
   }),
-  // 開いている task は作った日、閉じた task は直した日（閉じた日は持たないので、その代わり）
-  helper.accessor((t) => time(t.status === "todo" ? t.created : t.updated), {
-    id: "when",
-    sortFn: "basic",
-    sortDescFirst: true,
-  }),
+  helper.accessor((t) => time(t.created), { id: "created", sortFn: "basic", sortDescFirst: true }),
+  // 閉じた task では閉じた日の代わりになる（閉じた日は持たない）
+  helper.accessor((t) => time(t.updated), { id: "updated", sortFn: "basic", sortDescFirst: true }),
   helper.accessor(stateOf, { id: "state", filterFn: "equals" }),
-  // 絞り込みだけに使う列。予定があるか、どの project か（"" は project なし）
+  // 絞り込みだけに使う列。予定があるか
   helper.accessor((t) => (t.scheduled ? "scheduled" : "unscheduled"), {
     id: "hasSchedule",
     filterFn: "arrHas",
   }),
-  helper.accessor((t) => t.project ?? "", { id: "projectIs", filterFn: "arrHas" }),
 ]);
 
 /**
  * task を並べる page。表の行を押すとその場で開き、もう一度押すと閉じる。開くのは 1 つだけで、URL に残す。
  * 見出しを押すと並べ替え、最初は新しいものから。
- * 左の列の Facet で、開いている task と閉じた task、予定の有無・area・project を絞る（それぞれに、ほかの軸の絞り込みを効かせた数を添える）
+ * 左の列の Facet で、開いている task と閉じた task、予定の有無・area を絞る（それぞれに、ほかの軸の絞り込みを効かせた数を添える）
  */
 export function Tasks({
   tasks,
@@ -116,7 +112,9 @@ export function Tasks({
     data: tasks,
     getRowId: (t) => String(t.id),
     getRowCanExpand: () => true,
-    // 開いている行は URL が持つ。開けるのは 1 つだけ
+    // 開いている行は URL が持つ。開けるのは 1 つだけ。
+    // 書き込んで読み直すと data が変わるが、そのたびに table が開いた行を閉じる（URL を消す）のを止める
+    autoResetExpanded: false,
     state: { columnFilters, expanded: selected ? { [selected]: true } : {} },
     onColumnFiltersChange: setColumnFilters,
     onExpandedChange: (updater) => {
@@ -125,15 +123,11 @@ export function Tasks({
       const ids = next === true ? [] : Object.keys(next).filter((id) => next[id]);
       open(ids.find((id) => id !== selected) ?? "");
     },
-    initialState: { sorting: [{ id: "when", desc: true }] },
+    initialState: { sorting: [{ id: "created", desc: true }] },
   });
   const rows = table.getRowModel().rows;
   const state = table.getColumn("state")!;
   const closed = state.getFilterValue() === "closed";
-  // project の選択肢は、絞り込みで消えないように全 task から取る。project なしは最後に
-  const projects = [...new Set(tasks.map((t) => t.project ?? ""))].sort((a, b) =>
-    a === "" ? 1 : b === "" ? -1 : a.localeCompare(b),
-  );
 
   // いくつも選べる軸。何も選んでいなければ絞らない
   const multi = (id: string, title: string, options: { value: string; label: string }[]) => {
@@ -153,9 +147,7 @@ export function Tasks({
   // 狭い画面で畳んだときに見せる、今の絞り込み
   const summary = [
     closed ? "Closed" : "Open",
-    ...columnFilters
-      .filter((f) => f.id !== "state")
-      .map((f) => (f.value as string[]).map((v) => v || "no project").join(", ")),
+    ...columnFilters.filter((f) => f.id !== "state").map((f) => (f.value as string[]).join(", ")),
     String(rows.length),
   ].join(" · ");
 
@@ -201,11 +193,6 @@ export function Tasks({
         "Area",
         AREAS.map((a) => ({ value: a, label: a })),
       )}
-      {multi(
-        "projectIs",
-        "Project",
-        projects.map((p) => ({ value: p, label: p || "No project" })),
-      )}
     </>
   );
 
@@ -240,7 +227,8 @@ export function Tasks({
                 sortable("scheduled", "Scheduled"),
                 sortable("area", "Area"),
                 sortable("project", "Project"),
-                sortable("when", closed ? "Updated" : "Created", { end: true, keep: true }),
+                sortable("created", "Created", { end: true, keep: true }),
+                sortable("updated", "Updated", { end: true }),
               ]}
               rows={rows.map((r) => {
                 const t = r.original;
@@ -258,12 +246,13 @@ export function Tasks({
                     project: t.project ? <Caption>{t.project}</Caption> : null,
                     area: <Caption>{t.area}</Caption>,
                     scheduled: t.scheduled ? <Caption mono>{fmtDay(t.scheduled)}</Caption> : null,
-                    when: closed ? (
+                    created: <Caption mono>{fmtDay(t.created)}</Caption>,
+                    updated: closed ? (
                       <Caption>
                         {STATUS_LABEL[t.status]} <Caption mono>{fmtDay(t.updated)}</Caption>
                       </Caption>
                     ) : (
-                      <Caption mono>{fmtDay(t.created)}</Caption>
+                      <Caption mono>{fmtDay(t.updated)}</Caption>
                     ),
                   },
                   actions: <TaskMenu task={t} onChanged={onChanged} />,

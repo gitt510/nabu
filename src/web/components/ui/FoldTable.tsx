@@ -38,15 +38,15 @@ const SortMark = ({ sorted }: { sorted: FoldColumn["sorted"] }) =>
 
 /**
  * 行をその場で開く表。見出しを押すと並べ替え、行を押すと行の下に中身を開く（もう一度押すと閉じる）。
- * 開いた行は背景を変えず、最初の列を太字にする。中身は一段下げ、左の線でどの行のものかを示す。
+ * 表は枠と列の罫線を引き、見出しの行は背景を変える。開いた行は背景を変えず、最初の列を太字にする。中身は下げずに、表の罫線の中に置く。
  * 幅が狭いと keep の列だけを残す。閉じた中身は描かない（開いていない行の中身は読み込まない）
  */
 export function FoldTable({ columns, rows }: { columns: FoldColumn[]; rows: FoldTableRow[] }) {
   const narrow = useMediaQuery("(max-width: 48em)") ?? false;
   const shown = narrow ? columns.filter((c) => c.keep) : columns;
   return (
-    <Table verticalSpacing="xs">
-      <Table.Thead>
+    <Table verticalSpacing="xs" withTableBorder withColumnBorders>
+      <Table.Thead bg="var(--mantine-color-default-hover)">
         <Table.Tr>
           {shown.map((c) => (
             <Table.Th key={c.id} ta={c.end ? "right" : undefined}>
@@ -97,14 +97,7 @@ export function FoldTable({ columns, rows }: { columns: FoldColumn[]; rows: Fold
           r.open ? (
             <Table.Tr key={`${r.id}-detail`}>
               <Table.Td colSpan={shown.length + 1}>
-                <Box
-                  ml="lg"
-                  my="xs"
-                  pl="md"
-                  pr="sm"
-                  py="xs"
-                  style={{ borderLeft: "2px solid var(--mantine-color-default-border)" }}
-                >
+                <Box px="xs" py="sm">
                   {r.detail}
                 </Box>
               </Table.Td>

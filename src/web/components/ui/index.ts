@@ -8,14 +8,12 @@
 export { Page } from "./Page";
 export { Stack } from "./Stack";
 export { SideColumn } from "./SideColumn";
-export { Indent } from "./Indent";
 export { Group } from "./Group";
 export { Form } from "./Form";
 
 // 文字
 export { Caption } from "./Caption";
 export { ErrorText } from "./ErrorText";
-export { Timestamp } from "./Timestamp";
 export { ExternalLink } from "./ExternalLink";
 
 // 入力と操作
@@ -25,6 +23,7 @@ export { MoreMenu } from "./MoreMenu";
 export { Checkbox } from "./Checkbox";
 export { CheckMark } from "./CheckMark";
 export { TextButton } from "./TextButton";
+export { AddLine } from "./AddLine";
 export { LineInput } from "./LineInput";
 export { LinesInput } from "./LinesInput";
 export { Choice } from "./Choice";

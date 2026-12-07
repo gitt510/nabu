@@ -2,7 +2,6 @@ import { useState } from "react";
 
 import { check, type TaskView } from "../api";
 import { CancelDialog } from "./CancelDialog";
-import { MemoDialog } from "./MemoDialog";
 import { TitleDialog } from "./TitleDialog";
 import {
   ArrowBackUpIcon,
@@ -11,19 +10,17 @@ import {
   ErrorText,
   Group,
   MoreMenu,
-  NotesIcon,
   PencilIcon,
   useHotkeys,
 } from "./ui";
 
 /**
- * 開いている task の行の右端に置く三点の menu。題を直す・memo を足す・完了・やめる（閉じた task は開き直す）。
- * 開いている行にだけ置くので、key（e・m・c）はその task に効く
+ * 開いている task の行の右端に置く三点の menu。題を直す・完了・やめる（閉じた task は開き直す）。
+ * 開いている行にだけ置くので、key（e・c）はその task に効く
  */
 export function TaskMenu({ task, onChanged }: { task: TaskView; onChanged: () => void }) {
   const [error, setError] = useState<string>();
   const [titling, setTitling] = useState(false);
-  const [noting, setNoting] = useState(false);
   const [canceling, setCanceling] = useState(false);
 
   const close = async (done: boolean) => {
@@ -33,7 +30,6 @@ export function TaskMenu({ task, onChanged }: { task: TaskView; onChanged: () =>
   };
   useHotkeys([
     ["e", () => setTitling(true)],
-    ["m", () => setNoting(true)],
     ["c", () => task.status === "todo" && setCanceling(true)],
   ]);
 
@@ -44,7 +40,6 @@ export function TaskMenu({ task, onChanged }: { task: TaskView; onChanged: () =>
         label="Task actions"
         items={[
           { label: "Edit title…", icon: PencilIcon, hotkey: "e", onClick: () => setTitling(true) },
-          { label: "Add memo…", icon: NotesIcon, hotkey: "m", onClick: () => setNoting(true) },
           ...(task.status === "todo"
             ? [
                 { label: "Mark done", icon: CircleCheckIcon, onClick: () => void close(true) },
@@ -68,13 +63,6 @@ export function TaskMenu({ task, onChanged }: { task: TaskView; onChanged: () =>
           onSaved={onChanged}
         />
       ) : null}
-      <MemoDialog
-        id={task.id}
-        memo={task.memo}
-        opened={noting}
-        onClose={() => setNoting(false)}
-        onAdded={onChanged}
-      />
       <CancelDialog
         id={task.id}
         opened={canceling}
