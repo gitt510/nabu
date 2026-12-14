@@ -204,6 +204,107 @@
           "updated"
         ],
         "additionalProperties": false
+      },
+      "Weather": {
+        "type": "object",
+        "properties": {
+          "place": {
+            "type": "string"
+          },
+          "now": {
+            "type": "object",
+            "properties": {
+              "time": {
+                "type": "string"
+              },
+              "code": {
+                "type": "integer"
+              },
+              "temp": {
+                "type": "number"
+              },
+              "feels": {
+                "type": "number"
+              },
+              "humidity": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "time",
+              "code",
+              "temp",
+              "feels",
+              "humidity"
+            ],
+            "additionalProperties": false
+          },
+          "hours": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "time": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "integer"
+                },
+                "temp": {
+                  "type": "number"
+                },
+                "pop": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "time",
+                "code",
+                "temp",
+                "pop"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "integer"
+                },
+                "max": {
+                  "type": "number"
+                },
+                "min": {
+                  "type": "number"
+                },
+                "pop": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "date",
+                "code",
+                "max",
+                "min",
+                "pop"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "place",
+          "now",
+          "hours",
+          "days"
+        ],
+        "additionalProperties": false
       }
     },
     "parameters": {}
@@ -1422,6 +1523,58 @@
           },
           "404": {
             "description": "no such entry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/weather": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "the forecast for the place",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Weather"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Open-Meteo did not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "no place is set",
             "content": {
               "application/json": {
                 "schema": {

@@ -10,6 +10,7 @@ export { Stack } from "./Stack";
 export { SideColumn } from "./SideColumn";
 export { Group } from "./Group";
 export { Form } from "./Form";
+export { Bento, Tile } from "./Bento";
 
 // 文字
 export { Caption } from "./Caption";
@@ -30,7 +31,6 @@ export { Choice } from "./Choice";
 export { DatePickerButton } from "./DatePickerButton";
 export { CheckFacet } from "./Facet";
 export { type FoldColumn, FoldTable } from "./FoldTable";
-export { Pager } from "./Pager";
 
 // 組み立て
 export { PageTitle } from "./PageTitle";
@@ -42,6 +42,7 @@ export { EmptyState } from "./EmptyState";
 export { KeyTable } from "./KeyTable";
 export { StackTable } from "./StackTable";
 export { Prose } from "./Prose";
+export { Forecast, type ForecastDay, type ForecastHour, type Sky } from "./Forecast";
 
 export * from "./icons";
 

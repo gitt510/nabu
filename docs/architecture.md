@@ -36,6 +36,7 @@ sequenceDiagram
   participant Access as Cloudflare Access
   participant Worker as Worker (nabu)
   participant D1 as Cloudflare D1
+  participant Meteo as Open-Meteo
 
   User->>Browser: Opens the viewer
   Browser->>Access: Requests the page and the tasks [HTTPS]
@@ -44,7 +45,9 @@ sequenceDiagram
   Worker->>Worker: Verifies the JWT (signature, iss, aud, exp)
   Worker->>D1: Reads every task [binding/SQL]
   D1-->>Worker: Rows
-  Worker-->>Browser: Page [HTML] and tasks [JSON]
+  Worker->>Meteo: Asks for the forecast at the place in its secrets, cached at the edge for 30 min [HTTPS/JSON]
+  Meteo-->>Worker: Forecast
+  Worker-->>Browser: Page [HTML], tasks and weather [JSON]
 ```
 
 ## Preview

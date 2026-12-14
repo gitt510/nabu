@@ -162,3 +162,36 @@ export function whole(t: Pick<Task, "status" | "why_canceled">): string | undefi
   if (t.status !== "canceled" && t.why_canceled.length > 0)
     return `a ${t.status} task has no why_canceled`;
 }
+
+// Weather is GET /api/weather: the forecast for the place the Worker is told, in Asia/Tokyo local time.
+// code is the WMO weather code; pop is the chance of precipitation in percent.
+const WeatherHour = z.strictObject({
+  time: z.string(),
+  code: z.number().int(),
+  temp: z.number(),
+  pop: z.number().int(),
+});
+const WeatherDay = z.strictObject({
+  date: z.string(),
+  code: z.number().int(),
+  max: z.number(),
+  min: z.number(),
+  pop: z.number().int(),
+});
+export const Weather = z
+  .strictObject({
+    place: z.string(),
+    now: z.strictObject({
+      time: z.string(),
+      code: z.number().int(),
+      temp: z.number(),
+      feels: z.number(),
+      humidity: z.number().int(),
+    }),
+    // From the current hour to the end of tomorrow.
+    hours: z.array(WeatherHour),
+    // Today and the next two days.
+    days: z.array(WeatherDay),
+  })
+  .meta({ id: "Weather" });
+export type Weather = z.output<typeof Weather>;

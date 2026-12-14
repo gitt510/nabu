@@ -1,6 +1,6 @@
 import { marked } from "marked";
 
-import type { ChecklistItem, Habit, MemoEntry, Task } from "../api/schema";
+import type { ChecklistItem, Habit, MemoEntry, Task, Weather } from "../api/schema";
 
 /** page が見せる形の task：やめた理由があれば、箇条書きにした HTML を添える */
 export type TaskView = Task & { whyCanceled: string | null };
@@ -38,6 +38,13 @@ export const patch = (id: number, fields: Partial<Task>) =>
 /** task を done にする、または todo に戻す。どちらも canceled の理由は消す */
 export const check = (id: number, done: boolean) =>
   patch(id, { status: done ? "done" : "todo", why_canceled: [] });
+
+/** いまの天気予報を読む。場所は Worker が決める */
+export async function fetchWeather(): Promise<Weather> {
+  const res = await fetch("/api/weather");
+  if (!res.ok) throw new Error(`Couldn't load the weather (${res.status})`);
+  return (await res.json()) as Weather;
+}
 
 /** 全部の habit を、day（YYYY-MM-DD）にやったかどうか付きで読む */
 export async function fetchHabits(day: string): Promise<Habit[]> {
