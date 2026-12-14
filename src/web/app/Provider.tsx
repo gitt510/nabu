@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import {
   Badge,
   createTheme,
+  type CSSVariablesResolver,
   Kbd,
   localStorageColorSchemeManager,
   MantineProvider,
@@ -34,6 +35,14 @@ const theme = createTheme({
   },
 });
 
+// dimmed は Mantine の既定（light gray.6 / dark dark.2）だと 14px の文字で AA（4.5:1）に届かない。
+// 既定の palette から一段濃い色を指す：light gray.7（約 8:1）、dark dark.1（約 7.7:1）
+const resolver: CSSVariablesResolver = () => ({
+  variables: {},
+  light: { "--mantine-color-dimmed": "var(--mantine-color-gray-7)" },
+  dark: { "--mantine-color-dimmed": "var(--mantine-color-dark-1)" },
+});
+
 /** light / dark の明示選択だけを保存する key。index.html の inline script と共有する */
 const colorSchemeManager = localStorageColorSchemeManager({ key: "nabu-color-scheme" });
 
@@ -41,6 +50,7 @@ export function Provider({ children }: { children: ReactNode }) {
   return (
     <MantineProvider
       theme={theme}
+      cssVariablesResolver={resolver}
       colorSchemeManager={colorSchemeManager}
       defaultColorScheme="auto"
     >
