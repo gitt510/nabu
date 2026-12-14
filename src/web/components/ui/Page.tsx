@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { Box } from "@mantine/core";
 
-const WIDTHS = { regular: "52rem", narrow: "36rem" } as const;
+const WIDTHS = { wide: "90rem", regular: "52rem", narrow: "36rem" } as const;
 
-/** page の本文。読みやすい最大幅と、画面幅に合わせた余白を持つ。narrow は短い行が並ぶだけの page に使う */
+/** page の本文。読みやすい最大幅と、画面幅に合わせた余白を持つ。narrow は短い行が並ぶだけの page に、wide は区画を格子に並べる page に使う */
 export const Page = ({
   width = "regular",
   children,

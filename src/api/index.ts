@@ -8,6 +8,7 @@ import { habits } from "./habits";
 import { memo } from "./memo";
 import { TaskCreate, TaskPatch } from "./schema";
 import { tasks } from "./tasks";
+import { weather } from "./weather";
 
 // contract is the task contract as JSON Schema: create for task new, patch for the rest.
 const contract = {
@@ -22,6 +23,7 @@ app.route("/api/tasks", tasks);
 app.route("/api/habits", habits);
 app.route("/api", checklist);
 app.route("/api", memo);
+app.route("/api/weather", weather);
 // /api/openapi.json is every route of the API as OpenAPI, built from the routes and their zod schemas.
 app.doc31("/api/openapi.json", { openapi: "3.1.0", info: { title: "nabu", version: "1" } });
 app.notFound((c) => c.text("not found\n", 404));

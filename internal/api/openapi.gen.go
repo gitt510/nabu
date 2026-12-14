@@ -98,6 +98,31 @@ type Task struct {
 	WhyCanceled []string `json:"why_canceled"`
 }
 
+// Weather defines model for Weather.
+type Weather struct {
+	Days []struct {
+		Code int     `json:"code"`
+		Date string  `json:"date"`
+		Max  float32 `json:"max"`
+		Min  float32 `json:"min"`
+		Pop  int     `json:"pop"`
+	} `json:"days"`
+	Hours []struct {
+		Code int     `json:"code"`
+		Pop  int     `json:"pop"`
+		Temp float32 `json:"temp"`
+		Time string  `json:"time"`
+	} `json:"hours"`
+	Now struct {
+		Code     int     `json:"code"`
+		Feels    float32 `json:"feels"`
+		Humidity int     `json:"humidity"`
+		Temp     float32 `json:"temp"`
+		Time     string  `json:"time"`
+	} `json:"now"`
+	Place string `json:"place"`
+}
+
 // PatchApiChecklistItemsIdJSONBody defines parameters for PatchApiChecklistItemsId.
 type PatchApiChecklistItemsIdJSONBody struct {
 	Done *bool `json:"done,omitempty"`

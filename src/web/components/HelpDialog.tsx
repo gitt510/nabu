@@ -1,7 +1,6 @@
 import { Dialog, KeyTable } from "./ui";
 
 export const KEYS = [
-  { keys: ["←", "→"], label: "Home: previous / next day" },
   { keys: ["↓", "↑"], label: "Open next / previous task" },
   { keys: ["n"], label: "Add a task" },
   { keys: ["e"], label: "Edit the open task's title" },

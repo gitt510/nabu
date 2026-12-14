@@ -22,10 +22,6 @@ const KEY = new Intl.DateTimeFormat("en-CA", {
 });
 export const todayKey = () => KEY.format(new Date());
 export const dayOf = (iso: string) => KEY.format(instant(iso));
-export const addDays = (key: string, n: number) => {
-  const [y, m, d] = key.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
-};
 /** Mon, Oct 26, 2026 */
 export const dayLabel = (key: string) =>
   new Date(`${key}T00:00:00Z`).toLocaleDateString("en-US", {

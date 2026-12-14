@@ -2,29 +2,41 @@ import { useState } from "react";
 
 import { checkHabit, type TaskView } from "../api";
 import { TaskTable } from "../components/TaskTable";
+import { Weather } from "../components/Weather";
 import {
+  Bento,
   Caption,
   Checkbox,
   EmptyState,
   ErrorText,
   IconButton,
   Page,
-  Pager,
+  PageTitle,
   PlusIcon,
   Section,
   Stack,
-  useHotkeys,
+  Tile,
 } from "../components/ui";
 import { useHabits } from "../hooks/useHabits";
-import { addDays, dayLabel, instant, todayKey } from "../time";
+import { dayLabel, instant, todayKey } from "../time";
 
 /** Home に出す task の数 */
 const LATEST = 5;
 
+/** Home の表に出す列。日付と範囲は Tasks で見る */
+const TASK_COLUMNS = ["title", "created", "updated"];
+
+/** Home の区画の置き方。1 行の名前の数が列の数で、同じ名前を並べた分だけその区画は広がる */
+const LAYOUT = [
+  "weather weather weather habits", //
+  "tasks   tasks   tasks   habits",
+];
+
 /**
- * 最初に開く page。Tasks の枠に、開いている task を作った日の新しい順に LATEST 件まで並べる（見ている日によらない）。
- * Tasks の下には毎日やる habit を（まだ無くても枠ごと）並べ、その日にやった印をここで付け外しする。
- * task は Tasks と同じ表で見せ、行を押すとその場で開く（開くのは 1 つだけで、URL には残さない）
+ * 最初に開く page で、今日のことだけを見せる。区画は LAYOUT のとおり格子に並べる。
+ * Weather はいまの予報。Tasks の枠に、開いている task を作った日の新しい順に LATEST 件まで並べる。
+ * その横には毎日やる habit を（まだ無くても枠ごと）並べ、今日やった印をここで付け外しする。
+ * task は Tasks と同じ表の TASK_COLUMNS の列で見せ、行を押すとその場で開く（開くのは 1 つだけで、URL には残さない）
  */
 export function Home({
   tasks,
@@ -35,72 +47,69 @@ export function Home({
   onChanged: () => void;
   onNew: () => void;
 }) {
-  const [day, setDay] = useState(todayKey);
+  const day = todayKey();
   const [selected, setSelected] = useState("");
-  const isToday = day === todayKey();
   const { habits, error, write } = useHabits(day);
   const latest = tasks
     .filter((t) => t.status === "todo")
     .sort((a, b) => instant(b.created).getTime() - instant(a.created).getTime())
     .slice(0, LATEST);
 
-  const prev = () => setDay((d) => addDays(d, -1));
-  const next = () => setDay((d) => addDays(d, 1));
-  useHotkeys([
-    ["ArrowLeft", prev],
-    ["ArrowRight", next],
-  ]);
-
   return (
-    <Page>
+    <Page width="wide">
       <Stack gap="lg">
-        <Pager
-          label={dayLabel(day)}
-          prev={{ label: "Previous day (←)", onClick: prev }}
-          next={{ label: "Next day (→)", onClick: next }}
-          reset={isToday ? undefined : { label: "Today", onClick: () => setDay(todayKey()) }}
-        />
-        <Section
-          title="Tasks"
-          aside={<IconButton label="New task (n)" icon={PlusIcon} onClick={onNew} />}
-        >
-          {latest.length ? (
-            <TaskTable
-              tasks={latest}
-              selected={selected}
-              onToggle={(id) => setSelected(id === selected ? "" : id)}
-              onChanged={onChanged}
-              anchor="day"
-            />
-          ) : (
-            <EmptyState title="Nothing to do" />
-          )}
-        </Section>
-        <Section
-          title="Habits"
-          aside={
-            habits?.length ? (
-              <Caption mono>
-                {habits.filter((h) => h.done).length} / {habits.length}
-              </Caption>
-            ) : null
-          }
-        >
-          <Stack gap="xs">
-            {habits && !habits.length ? (
-              <EmptyState title="No habits" description="Add one on the Habits page." />
-            ) : null}
-            {habits?.map((h) => (
-              <Checkbox
-                key={h.id}
-                label={h.title}
-                checked={h.done}
-                onChange={(v) => void write(checkHabit(h.id, day, v))}
-              />
-            ))}
-            <ErrorText>{error}</ErrorText>
-          </Stack>
-        </Section>
+        <PageTitle>{dayLabel(day)}</PageTitle>
+        <Bento areas={LAYOUT}>
+          <Tile area="weather">
+            <Weather />
+          </Tile>
+          <Tile area="tasks">
+            <Section
+              title="Tasks"
+              aside={<IconButton label="New task (n)" icon={PlusIcon} onClick={onNew} />}
+            >
+              {latest.length ? (
+                <TaskTable
+                  tasks={latest}
+                  selected={selected}
+                  onToggle={(id) => setSelected(id === selected ? "" : id)}
+                  onChanged={onChanged}
+                  anchor="day"
+                  columns={TASK_COLUMNS}
+                />
+              ) : (
+                <EmptyState title="Nothing to do" />
+              )}
+            </Section>
+          </Tile>
+          <Tile area="habits">
+            <Section
+              title="Habits"
+              aside={
+                habits?.length ? (
+                  <Caption mono>
+                    {habits.filter((h) => h.done).length} / {habits.length}
+                  </Caption>
+                ) : null
+              }
+            >
+              <Stack gap="xs">
+                {habits && !habits.length ? (
+                  <EmptyState title="No habits" description="Add one on the Habits page." />
+                ) : null}
+                {habits?.map((h) => (
+                  <Checkbox
+                    key={h.id}
+                    label={h.title}
+                    checked={h.done}
+                    onChange={(v) => void write(checkHabit(h.id, day, v))}
+                  />
+                ))}
+                <ErrorText>{error}</ErrorText>
+              </Stack>
+            </Section>
+          </Tile>
+        </Bento>
       </Stack>
     </Page>
   );

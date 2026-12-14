@@ -15,7 +15,8 @@ const COLUMNS: FoldColumn[] = [
 ];
 
 /**
- * task を並べる表。Tasks と Home で同じ列を見せる。行を押すとその場で開き、もう一度押すと閉じる。
+ * task を並べる表。Tasks と Home で使う。columns を渡すとその列だけを見せる（Home は列を絞る）。
+ * 行を押すとその場で開き、もう一度押すと閉じる。
  * 並べる順と、どの行を開くかは使う側が決める。閉じた task は Updated に Done / Canceled を添える（閉じた日の代わり）
  */
 export function TaskTable({
@@ -25,6 +26,7 @@ export function TaskTable({
   onChanged,
   sort,
   anchor = "task",
+  columns,
 }: {
   tasks: TaskView[];
   selected: string;
@@ -33,10 +35,15 @@ export function TaskTable({
   sort?: (id: string) => Pick<FoldColumn, "sorted" | "onSort">;
   /** 行の要素の id の頭。開いた行まで scroll するときの目印 */
   anchor?: string;
+  /** 見せる列の id。渡さなければ全部 */
+  columns?: string[];
 }) {
   return (
     <FoldTable
-      columns={COLUMNS.map((c) => ({ ...c, ...sort?.(c.id) }))}
+      columns={COLUMNS.filter((c) => !columns || columns.includes(c.id)).map((c) => ({
+        ...c,
+        ...sort?.(c.id),
+      }))}
       rows={tasks.map((t) => {
         const id = String(t.id);
         return {
