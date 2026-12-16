@@ -1,6 +1,6 @@
 import { marked } from "marked";
 
-import type { ChecklistItem, Habit, MemoEntry, Task, Weather } from "../api/schema";
+import type { ChecklistItem, GarbageDay, Habit, MemoEntry, Task, Weather } from "../api/schema";
 
 /** page が見せる形の task：やめた理由があれば、箇条書きにした HTML を添える */
 export type TaskView = Task & { whyCanceled: string | null };
@@ -44,6 +44,13 @@ export async function fetchWeather(): Promise<Weather> {
   const res = await fetch("/api/weather");
   if (!res.ok) throw new Error(`Couldn't load the weather (${res.status})`);
   return (await res.json()) as Weather;
+}
+
+/** from から to まで（両端を含む、YYYY-MM-DD）のごみの収集日を、日付の順に読む */
+export async function fetchGarbage(from: string, to: string): Promise<GarbageDay[]> {
+  const res = await fetch(`/api/garbage?from=${from}&to=${to}`);
+  if (!res.ok) throw new Error(`Couldn't load the garbage days (${res.status})`);
+  return (await res.json()) as GarbageDay[];
 }
 
 /** 全部の habit を、day（YYYY-MM-DD）にやったかどうか付きで読む */

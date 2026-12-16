@@ -21,6 +21,30 @@ func (e Area) Valid() bool {
 	}
 }
 
+// Defines values for GarbageDayKind.
+const (
+	Burnable    GarbageDayKind = "burnable"
+	NonBurnable GarbageDayKind = "non_burnable"
+	PetBottle   GarbageDayKind = "pet_bottle"
+	Recyclable  GarbageDayKind = "recyclable"
+)
+
+// Valid indicates whether the value is a known member of the GarbageDayKind enum.
+func (e GarbageDayKind) Valid() bool {
+	switch e {
+	case Burnable:
+		return true
+	case NonBurnable:
+		return true
+	case PetBottle:
+		return true
+	case Recyclable:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for Status.
 const (
 	Canceled Status = "canceled"
@@ -57,6 +81,15 @@ type ChecklistItem struct {
 	Text     string  `json:"text"`
 	Updated  string  `json:"updated"`
 }
+
+// GarbageDay defines model for GarbageDay.
+type GarbageDay struct {
+	Date string         `json:"date"`
+	Kind GarbageDayKind `json:"kind"`
+}
+
+// GarbageDayKind defines model for GarbageDay.Kind.
+type GarbageDayKind string
 
 // Habit defines model for Habit.
 type Habit struct {
@@ -130,6 +163,12 @@ type PatchApiChecklistItemsIdJSONBody struct {
 	// Position the order in the checklist, smallest first
 	Position *float32 `json:"position,omitempty"`
 	Text     *string  `json:"text,omitempty"`
+}
+
+// GetApiGarbageParams defines parameters for GetApiGarbage.
+type GetApiGarbageParams struct {
+	From string `form:"from" json:"from"`
+	To   string `form:"to" json:"to"`
 }
 
 // GetApiHabitsParams defines parameters for GetApiHabits.

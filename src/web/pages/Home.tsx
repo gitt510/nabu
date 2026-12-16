@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { checkHabit, type TaskView } from "../api";
+import { Garbage } from "../components/Garbage";
 import { TaskTable } from "../components/TaskTable";
 import { Weather } from "../components/Weather";
 import {
@@ -28,14 +29,14 @@ const TASK_COLUMNS = ["title", "created", "updated"];
 
 /** Home の区画の置き方。1 行の名前の数が列の数で、同じ名前を並べた分だけその区画は広がる */
 const LAYOUT = [
-  "weather weather weather habits", //
+  "weather weather weather garbage", //
   "tasks   tasks   tasks   habits",
 ];
 
 /**
  * 最初に開く page で、今日のことだけを見せる。区画は LAYOUT のとおり格子に並べる。
- * Weather はいまの予報。Tasks の枠に、開いている task を作った日の新しい順に LATEST 件まで並べる。
- * その横には毎日やる habit を（まだ無くても枠ごと）並べ、今日やった印をここで付け外しする。
+ * Weather はいまの予報で、その横に Garbage でこの先のごみの収集日を並べる。Tasks の枠に、開いている task を作った日の新しい順に LATEST 件まで並べる。
+ * Tasks の横には毎日やる habit を（まだ無くても枠ごと）並べ、今日やった印をここで付け外しする。
  * task は Tasks と同じ表の TASK_COLUMNS の列で見せ、行を押すとその場で開く（開くのは 1 つだけで、URL には残さない）
  */
 export function Home({
@@ -62,6 +63,9 @@ export function Home({
         <Bento areas={LAYOUT}>
           <Tile area="weather">
             <Weather />
+          </Tile>
+          <Tile area="garbage">
+            <Garbage today={day} />
           </Tile>
           <Tile area="tasks">
             <Section

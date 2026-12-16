@@ -52,3 +52,18 @@ INSERT INTO habit_checks (habit_id, date) VALUES
   (4, date('now', '+9 hours', '-1 day')),
   (1, date('now', '+9 hours', '-2 days')),
   (5, date('now', '+9 hours', '-2 days'));
+
+-- Made-up collection days for the next two weeks, not the ward's: burnable on Mondays and Thursdays,
+-- recyclable on Wednesdays, and non-burnable or PET bottles on Fridays in turn.
+WITH RECURSIVE days (d) AS (
+  SELECT date('now', '+9 hours')
+  UNION ALL SELECT date(d, '+1 day') FROM days WHERE d < date('now', '+9 hours', '+13 days')
+)
+INSERT INTO garbage_days (date, kind)
+  SELECT d, CASE strftime('%w', d)
+              WHEN '1' THEN 'burnable'
+              WHEN '4' THEN 'burnable'
+              WHEN '3' THEN 'recyclable'
+              ELSE IIF(CAST(strftime('%d', d) AS INTEGER) % 14 < 7, 'non_burnable', 'pet_bottle')
+            END
+  FROM days WHERE strftime('%w', d) IN ('1', '3', '4', '5');

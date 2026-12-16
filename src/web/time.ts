@@ -22,6 +22,12 @@ const KEY = new Intl.DateTimeFormat("en-CA", {
 });
 export const todayKey = () => KEY.format(new Date());
 export const dayOf = (iso: string) => KEY.format(instant(iso));
+/** key（YYYY-MM-DD）から n 日先の key。暦の上で数えるので、時差に左右されない */
+export const addDays = (key: string, n: number) => {
+  const d = new Date(`${key}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
 /** Mon, Oct 26, 2026 */
 export const dayLabel = (key: string) =>
   new Date(`${key}T00:00:00Z`).toLocaleDateString("en-US", {
