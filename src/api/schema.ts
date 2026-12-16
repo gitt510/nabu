@@ -163,6 +163,13 @@ export function whole(t: Pick<Task, "status" | "why_canceled">): string | undefi
     return `a ${t.status} task has no why_canceled`;
 }
 
+// GarbageDay is one day the ward collects one kind of garbage, as GET /api/garbage returns it.
+export const GARBAGE_KINDS = ["burnable", "non_burnable", "recyclable", "pet_bottle"] as const;
+export const GarbageDay = z
+  .strictObject({ date: day, kind: z.enum(GARBAGE_KINDS) })
+  .meta({ id: "GarbageDay" });
+export type GarbageDay = z.output<typeof GarbageDay>;
+
 // Weather is GET /api/weather: the forecast for the place the Worker is told, in Asia/Tokyo local time.
 // code is the WMO weather code; pop is the chance of precipitation in percent.
 const WeatherHour = z.strictObject({

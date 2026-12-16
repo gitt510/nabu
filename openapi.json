@@ -305,6 +305,29 @@
           "days"
         ],
         "additionalProperties": false
+      },
+      "GarbageDay": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "burnable",
+              "non_burnable",
+              "recyclable",
+              "pet_bottle"
+            ]
+          }
+        },
+        "required": [
+          "date",
+          "kind"
+        ],
+        "additionalProperties": false
       }
     },
     "parameters": {}
@@ -1575,6 +1598,63 @@
           },
           "503": {
             "description": "no place is set",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/garbage": {
+      "get": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "required": true,
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "required": true,
+            "name": "to",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "every collection from from to to, by date",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GarbageDay"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "from or to is missing or not a day",
             "content": {
               "application/json": {
                 "schema": {

@@ -40,6 +40,7 @@ export { FoldSections } from "./FoldSections";
 export { Dialog } from "./Dialog";
 export { EmptyState } from "./EmptyState";
 export { KeyTable } from "./KeyTable";
+export { DayList } from "./DayList";
 export { StackTable } from "./StackTable";
 export { Prose } from "./Prose";
 export { Forecast, type ForecastDay, type ForecastHour, type Sky } from "./Forecast";
