@@ -4,8 +4,8 @@ import type { Habit } from "../../api/schema";
 import { addHabit, deleteHabit, renameHabit } from "../api";
 import {
   Button,
-  Caption,
   EmptyState,
+  Frame,
   ErrorText,
   Form,
   Group,
@@ -103,30 +103,32 @@ export function Habits() {
   };
 
   return (
-    <Page width="narrow">
-      <Section title="Habits" aside={habits ? <Caption mono>{habits.length}</Caption> : null}>
-        <Stack gap="sm">
-          <Form onSubmit={() => void add()}>
-            <Group gap="xs" wrap="nowrap">
-              <LineInput
-                label="New habit"
-                placeholder="Something to do every day"
-                value={title}
-                onChange={setTitle}
-              />
-              <Button type="submit">Add</Button>
-            </Group>
-          </Form>
-          <ErrorText>{error}</ErrorText>
-          {!habits ? (
-            <EmptyState title="Loading…" />
-          ) : habits.length ? (
-            <Stack gap="xs">{habits.map(row)}</Stack>
-          ) : (
-            <EmptyState title="No habits yet" description="Add one above." />
-          )}
-        </Stack>
-      </Section>
-    </Page>
+    <Frame crumbs={["Habits"]}>
+      <Page width="narrow">
+        <Section>
+          <Stack gap="sm">
+            <Form onSubmit={() => void add()}>
+              <Group gap="xs" wrap="nowrap">
+                <LineInput
+                  label="New habit"
+                  placeholder="Something to do every day"
+                  value={title}
+                  onChange={setTitle}
+                />
+                <Button type="submit">Add</Button>
+              </Group>
+            </Form>
+            <ErrorText>{error}</ErrorText>
+            {!habits ? (
+              <EmptyState title="Loading…" />
+            ) : habits.length ? (
+              <Stack gap="xs">{habits.map(row)}</Stack>
+            ) : (
+              <EmptyState title="No habits yet" description="Add one above." />
+            )}
+          </Stack>
+        </Section>
+      </Page>
+    </Frame>
   );
 }

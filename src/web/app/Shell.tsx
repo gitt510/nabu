@@ -3,6 +3,7 @@ import {
   ActionIcon,
   AppShell,
   Box,
+  Center,
   Group,
   Stack,
   Text,
@@ -11,7 +12,12 @@ import {
 } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
 
-import type { IconComponent } from "../components/ui";
+import {
+  FRAME_HEADER_HEIGHT,
+  FrameActions,
+  IconButton,
+  type IconComponent,
+} from "../components/ui";
 import logo from "./logo.svg?raw";
 
 export type RailItem<K extends string> = {
@@ -28,8 +34,9 @@ export type RailAction = {
 };
 
 /**
- * 画面の枠：上の帯、page の切り替え、本文。上の帯は page をまたぐもの（logo と操作）を持ち、
- * page の切り替えは広い画面では左の rail、狭い画面では下の tab bar（icon とラベル）に置く。
+ * 画面の枠：page の切り替えと本文。page の切り替えは広い画面では左の rail（上端に logo）、狭い画面では下の tab bar（icon とラベル）に置く。
+ * page をまたぐ操作は FrameActions で本文に渡し、各 page の content header の右端に出す。
+ * rail の logo の欄は content header と同じ高さにして、下の区切りの線を content header の線とつなげる。
  * logo は origin への link で、click すると onHome を呼ぶ（新しい tab で開く操作はそのまま効く）
  */
 export function Shell<K extends string>({
@@ -48,65 +55,59 @@ export function Shell<K extends string>({
   children: ReactNode;
 }) {
   const narrow = useMediaQuery("(max-width: 48em)") ?? false;
-  const shown = actions.filter((a) => !(narrow && a.keyboard));
-  const iconButton = (
-    label: string,
-    Icon: IconComponent,
-    onClick: () => void,
-    active = false,
-    header = false,
-  ) => (
-    <Tooltip key={label} label={label} position={header ? "bottom" : "right"}>
-      <ActionIcon
-        size={header || narrow ? "lg" : "xl"}
-        variant={active ? "light" : "subtle"}
-        color={active ? undefined : "gray"}
-        aria-label={label}
-        aria-current={active ? "page" : undefined}
-        onClick={onClick}
-      >
-        <Icon size={header || narrow ? 20 : 22} stroke={1.75} />
-      </ActionIcon>
-    </Tooltip>
-  );
+  const shown = actions
+    .filter((a) => !(narrow && a.keyboard))
+    .map((a) => <IconButton key={a.label} label={a.label} icon={a.icon} onClick={a.onClick} />);
   return (
     <AppShell
-      header={{ height: 48 }}
       navbar={{ width: 64, breakpoint: "sm", collapsed: { mobile: true } }}
       footer={{ height: 60, collapsed: !narrow }}
     >
-      <AppShell.Header>
-        <Group h="100%" px="md" justify="space-between" wrap="nowrap">
-          <UnstyledButton
-            component="a"
-            href="/"
-            aria-label="nabu home"
-            onClick={(e) => {
-              e.preventDefault();
-              onHome();
-            }}
-          >
-            <Group gap={6} c="var(--mantine-color-text)">
-              <Box display="flex" dangerouslySetInnerHTML={{ __html: logo }} />
-              <Text fw={700}>nabu</Text>
-            </Group>
-          </UnstyledButton>
-          <Group gap="xs" wrap="nowrap">
-            {shown.map((a) => iconButton(a.label, a.icon, a.onClick, false, true))}
-          </Group>
-        </Group>
-      </AppShell.Header>
       {/* 隠れている側は描かない。AppShell は畳んだ枠を画面の外へ動かすだけなので、残すと Tab や読み上げが届いてしまう */}
       {narrow ? null : (
-        <AppShell.Navbar p="xs">
-          <Stack align="center" gap="xs" component="nav" aria-label="Pages">
-            {items.map((i) =>
-              iconButton(i.label, i.icon, () => onSelect(i.key), i.key === current),
-            )}
+        <AppShell.Navbar>
+          <Center
+            h={FRAME_HEADER_HEIGHT}
+            style={{ borderBottom: "1px solid var(--mantine-color-default-border)" }}
+          >
+            <UnstyledButton
+              component="a"
+              href="/"
+              aria-label="nabu home"
+              display="flex"
+              c="var(--mantine-color-text)"
+              onClick={(e) => {
+                e.preventDefault();
+                onHome();
+              }}
+            >
+              <Box display="flex" dangerouslySetInnerHTML={{ __html: logo }} />
+            </UnstyledButton>
+          </Center>
+          <Stack align="center" gap="xs" p="xs" component="nav" aria-label="Pages">
+            {items.map((i) => {
+              const active = i.key === current;
+              return (
+                <Tooltip key={i.key} label={i.label} position="right">
+                  <ActionIcon
+                    size="xl"
+                    variant={active ? "light" : "subtle"}
+                    color={active ? undefined : "gray"}
+                    aria-label={i.label}
+                    aria-current={active ? "page" : undefined}
+                    onClick={() => onSelect(i.key)}
+                  >
+                    <i.icon size={22} stroke={1.75} />
+                  </ActionIcon>
+                </Tooltip>
+              );
+            })}
           </Stack>
         </AppShell.Navbar>
       )}
-      <AppShell.Main h="100dvh">{children}</AppShell.Main>
+      <AppShell.Main h="100dvh">
+        <FrameActions value={<>{shown}</>}>{children}</FrameActions>
+      </AppShell.Main>
       {narrow ? (
         <AppShell.Footer>
           <Group h="100%" grow gap={0} component="nav" aria-label="Pages">

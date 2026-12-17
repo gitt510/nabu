@@ -24,8 +24,9 @@ import {
   Button,
   CheckFacet,
   EmptyState,
+  Frame,
+  Group,
   Page,
-  PageTitle,
   PlusIcon,
   SideColumn,
   Stack,
@@ -176,32 +177,30 @@ export function Tasks({
   };
 
   return (
-    <SideColumn side={facets} summary={summary}>
-      <Page>
-        <Stack gap="md">
-          <PageTitle
-            aside={
+    <Frame crumbs={["Tasks"]}>
+      <SideColumn side={facets} summary={summary}>
+        <Page>
+          <Stack gap="md">
+            <Group justify="flex-end">
               <Button icon={PlusIcon} onClick={onNew}>
                 New task
               </Button>
-            }
-          >
-            Tasks
-          </PageTitle>
-          {rows.length ? (
-            <TaskTable
-              tasks={rows.map((r) => r.original)}
-              selected={selected}
-              onToggle={(id) => table.getRow(id).toggleExpanded()}
-              onChanged={onChanged}
-              sort={sortable}
-            />
-          ) : (
-            <EmptyState title="No tasks" description="Try other filters." />
-          )}
-        </Stack>
-      </Page>
-    </SideColumn>
+            </Group>
+            {rows.length ? (
+              <TaskTable
+                tasks={rows.map((r) => r.original)}
+                selected={selected}
+                onToggle={(id) => table.getRow(id).toggleExpanded()}
+                onChanged={onChanged}
+                sort={sortable}
+              />
+            ) : (
+              <EmptyState title="No tasks" description="Try other filters." />
+            )}
+          </Stack>
+        </Page>
+      </SideColumn>
+    </Frame>
   );
 }
 

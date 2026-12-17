@@ -9,10 +9,10 @@ import {
   Caption,
   Checkbox,
   EmptyState,
+  Frame,
   ErrorText,
   IconButton,
   Page,
-  PageTitle,
   PlusIcon,
   Section,
   Stack,
@@ -57,64 +57,65 @@ export function Home({
     .slice(0, LATEST);
 
   return (
-    <Page width="wide">
-      <Stack gap="lg">
-        <PageTitle>{dayLabel(day)}</PageTitle>
-        <Bento areas={LAYOUT}>
-          <Tile area="weather">
-            <Weather />
-          </Tile>
-          <Tile area="garbage">
-            <Garbage today={day} />
-          </Tile>
-          <Tile area="tasks">
-            <Section
-              title="Tasks"
-              aside={<IconButton label="New task (n)" icon={PlusIcon} onClick={onNew} />}
-            >
-              {latest.length ? (
-                <TaskTable
-                  tasks={latest}
-                  selected={selected}
-                  onToggle={(id) => setSelected(id === selected ? "" : id)}
-                  onChanged={onChanged}
-                  anchor="day"
-                  columns={TASK_COLUMNS}
-                />
-              ) : (
-                <EmptyState title="Nothing to do" />
-              )}
-            </Section>
-          </Tile>
-          <Tile area="habits">
-            <Section
-              title="Habits"
-              aside={
-                habits?.length ? (
-                  <Caption mono>
-                    {habits.filter((h) => h.done).length} / {habits.length}
-                  </Caption>
-                ) : null
-              }
-            >
-              <Stack gap="xs">
-                {habits && !habits.length ? (
-                  <EmptyState title="No habits" description="Add one on the Habits page." />
-                ) : null}
-                {habits?.map((h) => (
-                  <Checkbox
-                    key={h.id}
-                    label={h.title}
-                    checked={h.done}
-                    onChange={(v) => void write(checkHabit(h.id, day, v))}
+    <Frame crumbs={["Home", dayLabel(day)]}>
+      <Page width="wide">
+        <Stack gap="lg">
+          <Bento areas={LAYOUT}>
+            <Tile area="weather">
+              <Weather />
+            </Tile>
+            <Tile area="garbage">
+              <Garbage today={day} />
+            </Tile>
+            <Tile area="tasks">
+              <Section
+                title="Tasks"
+                aside={<IconButton label="New task (n)" icon={PlusIcon} onClick={onNew} />}
+              >
+                {latest.length ? (
+                  <TaskTable
+                    tasks={latest}
+                    selected={selected}
+                    onToggle={(id) => setSelected(id === selected ? "" : id)}
+                    onChanged={onChanged}
+                    anchor="day"
+                    columns={TASK_COLUMNS}
                   />
-                ))}
-                <ErrorText>{error}</ErrorText>
-              </Stack>
-            </Section>
-          </Tile>
-        </Bento>
-      </Stack>
-    </Page>
+                ) : (
+                  <EmptyState title="Nothing to do" />
+                )}
+              </Section>
+            </Tile>
+            <Tile area="habits">
+              <Section
+                title="Habits"
+                aside={
+                  habits?.length ? (
+                    <Caption mono>
+                      {habits.filter((h) => h.done).length} / {habits.length}
+                    </Caption>
+                  ) : null
+                }
+              >
+                <Stack gap="xs">
+                  {habits && !habits.length ? (
+                    <EmptyState title="No habits" description="Add one on the Habits page." />
+                  ) : null}
+                  {habits?.map((h) => (
+                    <Checkbox
+                      key={h.id}
+                      label={h.title}
+                      checked={h.done}
+                      onChange={(v) => void write(checkHabit(h.id, day, v))}
+                    />
+                  ))}
+                  <ErrorText>{error}</ErrorText>
+                </Stack>
+              </Section>
+            </Tile>
+          </Bento>
+        </Stack>
+      </Page>
+    </Frame>
   );
 }

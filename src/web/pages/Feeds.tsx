@@ -6,8 +6,8 @@ import {
   EntryCard,
   ErrorText,
   ExternalLink,
+  Frame,
   Page,
-  PageTitle,
   Passage,
   Prose,
   Stack,
@@ -47,42 +47,43 @@ export function Feeds() {
   const loading = !feeds || feeds.some((v) => !v.items && !v.error);
 
   return (
-    <Page>
-      <Stack gap="lg">
-        <PageTitle>Feeds</PageTitle>
-        <ErrorText>{error}</ErrorText>
-        {feeds?.map((v) => (
-          <ErrorText key={v.feed.id}>{v.error ? `${v.feed.title}: ${v.error}` : null}</ErrorText>
-        ))}
-        {days.map(([day, es]) => (
-          <Passage key={day} title={heading(day, today)}>
-            <Stack gap="sm">
-              {(es ?? []).map((e) => (
-                <EntryCard
-                  key={e.key}
-                  meta={[
-                    e.feed,
-                    e.published ? `${dayOf(e.published)} ${timeOf(e.published)}` : null,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                  title={e.title}
-                  summary={e.summary}
-                  opened={opened === e.key}
-                  onToggle={() => setOpened(opened === e.key ? "" : e.key)}
-                >
-                  <Stack gap="xs">
-                    <Prose html={e.html} />
-                    <ExternalLink href={e.link}>Open</ExternalLink>
-                  </Stack>
-                </EntryCard>
-              ))}
-            </Stack>
-          </Passage>
-        ))}
-        {loading && !entries.length ? <EmptyState title="Loading…" /> : null}
-        {!loading && !entries.length && !error ? <EmptyState title="No items" /> : null}
-      </Stack>
-    </Page>
+    <Frame crumbs={["Feeds"]}>
+      <Page>
+        <Stack gap="lg">
+          <ErrorText>{error}</ErrorText>
+          {feeds?.map((v) => (
+            <ErrorText key={v.feed.id}>{v.error ? `${v.feed.title}: ${v.error}` : null}</ErrorText>
+          ))}
+          {days.map(([day, es]) => (
+            <Passage key={day} title={heading(day, today)}>
+              <Stack gap="sm">
+                {(es ?? []).map((e) => (
+                  <EntryCard
+                    key={e.key}
+                    meta={[
+                      e.feed,
+                      e.published ? `${dayOf(e.published)} ${timeOf(e.published)}` : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                    title={e.title}
+                    summary={e.summary}
+                    opened={opened === e.key}
+                    onToggle={() => setOpened(opened === e.key ? "" : e.key)}
+                  >
+                    <Stack gap="xs">
+                      <Prose html={e.html} />
+                      <ExternalLink href={e.link}>Open</ExternalLink>
+                    </Stack>
+                  </EntryCard>
+                ))}
+              </Stack>
+            </Passage>
+          ))}
+          {loading && !entries.length ? <EmptyState title="Loading…" /> : null}
+          {!loading && !entries.length && !error ? <EmptyState title="No items" /> : null}
+        </Stack>
+      </Page>
+    </Frame>
   );
 }

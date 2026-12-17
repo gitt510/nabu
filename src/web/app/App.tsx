@@ -28,8 +28,8 @@ import { Feeds } from "../pages/Feeds";
 const PAGES: RailItem<Page>[] = [
   { key: "home", label: "Home", icon: HomeIcon },
   { key: "tasks", label: "Tasks", icon: ChecklistIcon },
-  { key: "habits", label: "Habits", icon: SeedlingIcon },
   { key: "feeds", label: "Feeds", icon: RssIcon },
+  { key: "habits", label: "Habits", icon: SeedlingIcon },
 ];
 
 export function App() {
