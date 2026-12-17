@@ -37,6 +37,7 @@ sequenceDiagram
   participant Worker as Worker (nabu)
   participant D1 as Cloudflare D1
   participant Meteo as Open-Meteo
+  participant Feeds as RSS feeds
 
   User->>Browser: Opens the viewer
   Browser->>Access: Requests the page and the tasks [HTTPS]
@@ -47,7 +48,10 @@ sequenceDiagram
   D1-->>Worker: Rows
   Worker->>Meteo: Asks for the forecast at the place in its secrets, cached at the edge for 30 min [HTTPS/JSON]
   Meteo-->>Worker: Forecast
-  Worker-->>Browser: Page [HTML], tasks and weather [JSON]
+  Worker->>Feeds: Asks for each feed in the Worker's list, cached at the edge for 30 min [HTTPS/RSS]
+  Feeds-->>Worker: Items
+  Worker->>Worker: Cuts each item's HTML down to tags that run nothing
+  Worker-->>Browser: Page [HTML], tasks, weather, and feed items [JSON]
 ```
 
 ## Preview

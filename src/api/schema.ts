@@ -202,3 +202,26 @@ export const Weather = z
   })
   .meta({ id: "Weather" });
 export type Weather = z.output<typeof Weather>;
+
+// Feed is one feed the Worker reads, as GET /api/feeds lists it: id names it in /api/feeds/{id}/items,
+// and link is the page the feed comes from.
+export const Feed = z
+  .strictObject({ id: z.string(), title: z.string(), link: z.string() })
+  .meta({ id: "Feed" });
+export type Feed = z.output<typeof Feed>;
+
+// FeedItem is one item of a feed, as GET /api/feeds/{id}/items returns it, in the feed's own order.
+// id is the item's guid (its link when it has none), published is ISO 8601 when the feed gives a date,
+// html is the item's content cut down to a few tags that carry no script or style, and summary is that content
+// as one line of plain text without its headings, cut at 300 characters.
+export const FeedItem = z
+  .strictObject({
+    id: z.string(),
+    title: z.string(),
+    link: z.string(),
+    published: z.string().nullable(),
+    html: z.string(),
+    summary: z.string(),
+  })
+  .meta({ id: "FeedItem" });
+export type FeedItem = z.output<typeof FeedItem>;

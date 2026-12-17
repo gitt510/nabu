@@ -82,6 +82,23 @@ type ChecklistItem struct {
 	Updated  string  `json:"updated"`
 }
 
+// Feed defines model for Feed.
+type Feed struct {
+	Id    string `json:"id"`
+	Link  string `json:"link"`
+	Title string `json:"title"`
+}
+
+// FeedItem defines model for FeedItem.
+type FeedItem struct {
+	Html      string  `json:"html"`
+	Id        string  `json:"id"`
+	Link      string  `json:"link"`
+	Published *string `json:"published"`
+	Summary   string  `json:"summary"`
+	Title     string  `json:"title"`
+}
+
 // GarbageDay defines model for GarbageDay.
 type GarbageDay struct {
 	Date string         `json:"date"`

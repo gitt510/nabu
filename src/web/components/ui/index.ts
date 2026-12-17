@@ -37,6 +37,7 @@ export { PageTitle } from "./PageTitle";
 export { Section } from "./Section";
 export { Passage } from "./Passage";
 export { FoldSections } from "./FoldSections";
+export { EntryCard } from "./EntryCard";
 export { Dialog } from "./Dialog";
 export { EmptyState } from "./EmptyState";
 export { KeyTable } from "./KeyTable";

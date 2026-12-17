@@ -4,6 +4,7 @@ import { OpenAPIHono } from "@hono/zod-openapi";
 import { z } from "zod";
 import { access } from "./access";
 import { checklist } from "./checklist";
+import { feeds } from "./feeds";
 import { garbage } from "./garbage";
 import { habits } from "./habits";
 import { memo } from "./memo";
@@ -26,6 +27,7 @@ app.route("/api", checklist);
 app.route("/api", memo);
 app.route("/api/weather", weather);
 app.route("/api/garbage", garbage);
+app.route("/api/feeds", feeds);
 // /api/openapi.json is every route of the API as OpenAPI, built from the routes and their zod schemas.
 app.doc31("/api/openapi.json", { openapi: "3.1.0", info: { title: "nabu", version: "1" } });
 app.notFound((c) => c.text("not found\n", 404));
