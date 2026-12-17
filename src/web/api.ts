@@ -1,6 +1,15 @@
 import { marked } from "marked";
 
-import type { ChecklistItem, GarbageDay, Habit, MemoEntry, Task, Weather } from "../api/schema";
+import type {
+  ChecklistItem,
+  Feed,
+  FeedItem,
+  GarbageDay,
+  Habit,
+  MemoEntry,
+  Task,
+  Weather,
+} from "../api/schema";
 
 /** page が見せる形の task：やめた理由があれば、箇条書きにした HTML を添える */
 export type TaskView = Task & { whyCanceled: string | null };
@@ -51,6 +60,20 @@ export async function fetchGarbage(from: string, to: string): Promise<GarbageDay
   const res = await fetch(`/api/garbage?from=${from}&to=${to}`);
   if (!res.ok) throw new Error(`Couldn't load the garbage days (${res.status})`);
   return (await res.json()) as GarbageDay[];
+}
+
+/** 読む feed の一覧。どの feed を読むかは Worker が決める */
+export async function fetchFeeds(): Promise<Feed[]> {
+  const res = await fetch("/api/feeds");
+  if (!res.ok) throw new Error(`Couldn't load the feeds (${res.status})`);
+  return (await res.json()) as Feed[];
+}
+
+/** feed がいま載せている item を、feed の並びのまま読む */
+export async function fetchFeedItems(id: string): Promise<FeedItem[]> {
+  const res = await fetch(`/api/feeds/${encodeURIComponent(id)}/items`);
+  if (!res.ok) throw new Error(`Couldn't load the feed (${res.status})`);
+  return (await res.json()) as FeedItem[];
 }
 
 /** 全部の habit を、day（YYYY-MM-DD）にやったかどうか付きで読む */

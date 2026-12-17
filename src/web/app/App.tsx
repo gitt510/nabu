@@ -10,6 +10,7 @@ import {
   EmptyState,
   KeyboardIcon,
   MoonIcon,
+  RssIcon,
   SeedlingIcon,
   Stack2Icon,
   SunIcon,
@@ -22,11 +23,13 @@ import { useTasks } from "../hooks/useTasks";
 import { Tasks } from "../pages/Tasks";
 import { Home } from "../pages/Home";
 import { Habits } from "../pages/Habits";
+import { Feeds } from "../pages/Feeds";
 
 const PAGES: RailItem<Page>[] = [
   { key: "home", label: "Home", icon: HomeIcon },
   { key: "tasks", label: "Tasks", icon: ChecklistIcon },
   { key: "habits", label: "Habits", icon: SeedlingIcon },
+  { key: "feeds", label: "Feeds", icon: RssIcon },
 ];
 
 export function App() {
@@ -80,6 +83,8 @@ export function App() {
         <EmptyState title="Loading…" />
       ) : page === "habits" ? (
         <Habits />
+      ) : page === "feeds" ? (
+        <Feeds />
       ) : page === "tasks" ? (
         <Tasks
           tasks={tasks}

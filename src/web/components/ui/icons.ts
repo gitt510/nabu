@@ -33,6 +33,7 @@ export {
   IconNotes as NotesIcon,
   IconPencil as PencilIcon,
   IconPlus as PlusIcon,
+  IconRss as RssIcon,
   IconSeedling as SeedlingIcon,
   IconStack2 as Stack2Icon,
   IconSun as SunIcon,
