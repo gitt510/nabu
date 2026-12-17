@@ -22,7 +22,7 @@ import {
  * 左の細い列と、右の本文の 2 区画。間に端から端までの区切りの線を引き、本文だけが scroll する。
  * 左には一覧を絞る Facet などを縦に積む。幅が狭いと左の列を本文の上に畳み、summary（今の絞り込み）だけを見せる。
  * 押すと開いて中身を横に並べ、もう一度押すと畳む。
- * 広い画面では左の列の上端の button で列ごと畳み、開く button だけを残す。畳んだかどうかは次に開いたときも覚えておく
+ * 広い画面では左の列の下端（footer）の button で列ごと畳み、開く button だけを残す。畳んだかどうかは次に開いたときも覚えておく
  */
 export function SideColumn({
   side,
@@ -61,26 +61,29 @@ export function SideColumn({
     );
   return (
     <Group wrap="nowrap" align="stretch" gap={0} h="100%">
-      {hidden ? (
-        <Box flex="none" p="xs">
+      <Stack w={hidden ? undefined : 220} flex="none" gap={0}>
+        {hidden ? (
+          <Box flex={1} />
+        ) : (
+          <ScrollArea flex={1}>
+            <Stack gap="lg" p="md">
+              {side}
+            </Stack>
+          </ScrollArea>
+        )}
+        <Group
+          flex="none"
+          p="xs"
+          justify="flex-end"
+          style={{ borderTop: "1px solid var(--mantine-color-default-border)" }}
+        >
           <IconButton
-            label="Show filters"
-            icon={LayoutSidebarLeftExpandIcon}
-            onClick={() => setHidden(false)}
+            label={hidden ? "Show filters" : "Hide filters"}
+            icon={hidden ? LayoutSidebarLeftExpandIcon : LayoutSidebarLeftCollapseIcon}
+            onClick={() => setHidden(!hidden)}
           />
-        </Box>
-      ) : (
-        <Stack w={220} flex="none" gap="lg" p="md">
-          <Group justify="flex-end" mb={-8}>
-            <IconButton
-              label="Hide filters"
-              icon={LayoutSidebarLeftCollapseIcon}
-              onClick={() => setHidden(true)}
-            />
-          </Group>
-          {side}
-        </Stack>
-      )}
+        </Group>
+      </Stack>
       <Divider orientation="vertical" />
       <ScrollArea flex={1} miw={0}>
         <Box>{children}</Box>

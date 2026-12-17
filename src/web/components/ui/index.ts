@@ -33,7 +33,7 @@ export { CheckFacet } from "./Facet";
 export { type FoldColumn, FoldTable } from "./FoldTable";
 
 // 組み立て
-export { PageTitle } from "./PageTitle";
+export { FRAME_HEADER_HEIGHT, Frame, FrameActions } from "./Frame";
 export { Section } from "./Section";
 export { Passage } from "./Passage";
 export { FoldSections } from "./FoldSections";
