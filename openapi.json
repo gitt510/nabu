@@ -23,13 +23,6 @@
           "area": {
             "$ref": "#/components/schemas/Area"
           },
-          "project": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "pattern": "^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$"
-          },
           "scheduled": {
             "type": [
               "string",
@@ -89,7 +82,6 @@
           "title",
           "status",
           "area",
-          "project",
           "scheduled",
           "waiting",
           "tickets",
@@ -422,10 +414,6 @@
                   "area": {
                     "$ref": "#/components/schemas/Area"
                   },
-                  "project": {
-                    "type": "string",
-                    "pattern": "^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$"
-                  },
                   "scheduled": {
                     "type": "string",
                     "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2}))?$"
@@ -580,13 +568,6 @@
                   },
                   "area": {
                     "$ref": "#/components/schemas/Area"
-                  },
-                  "project": {
-                    "type": [
-                      "string",
-                      "null"
-                    ],
-                    "pattern": "^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$"
                   },
                   "scheduled": {
                     "type": [

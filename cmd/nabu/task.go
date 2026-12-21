@@ -165,7 +165,7 @@ func taskSetCmd(e *env) *cobra.Command {
 	var mf *metaFlags
 	cmd := &cobra.Command{
 		Use:     "set <id>",
-		Short:   "change a task's frontmatter (area, project, scheduled, waiting, tickets, prs, links)",
+		Short:   "change a task's frontmatter (area, scheduled, waiting, tickets, prs, links)",
 		Long:    "changes the frontmatter of a task in any status and prints it as stored; the body is kept as is (see task replace).",
 		GroupID: "update",
 		Args:    cobra.ExactArgs(1),

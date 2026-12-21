@@ -11,7 +11,6 @@ import {
   DatePickerButton,
   ErrorText,
   ExternalLink,
-  FolderIcon,
   GitPullRequestIcon,
   Group,
   HourglassIcon,
@@ -26,7 +25,7 @@ import {
 
 /**
  * 一覧の行の下に開いた task。題は行が見せるので、ここは見出しのない meta の 1 行から始める：
- * 予定日の札と、area・project・waiting・link を icon つきで。作った日と直した日は表の列が見せる。
+ * 予定日の札と、area・waiting・link を icon つきで。作った日と直した日は表の列が見せる。
  * 操作の menu は行の右端に置く（TaskMenu）。
  * やめた task なら Why canceled を枠なしの文章で、そのあとに付け外しできる Checklist と、その場で書き足せる Memo を
  */
@@ -62,7 +61,6 @@ export function TaskDetail({ task, onChanged }: { task: TaskView; onChanged: () 
           onSelect={schedule}
         />
         <Caption icon={TagIcon}>{task.area}</Caption>
-        {task.project ? <Caption icon={FolderIcon}>{task.project}</Caption> : null}
         {task.waiting ? <Caption icon={HourglassIcon}>{task.waiting}</Caption> : null}
         {links(task.tickets, TicketIcon)}
         {links(task.prs, GitPullRequestIcon)}

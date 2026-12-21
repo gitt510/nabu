@@ -55,7 +55,7 @@ agent: nabu task new --area work --pr https://github.com/o/r/pull/68
 - A task lives in Cloudflare D1, and the Worker's `/api` is the only way in
 - A task is named by its id, the number the viewer shows as `#6`
 - A task's status is one of `todo`, `done`, `canceled`, set by `nabu task done`, `nabu task cancel`, and `nabu task reopen`
-- A task is its title and its frontmatter: `area`, `project`, `scheduled`, `waiting`, `tickets`, `prs`, and `links`
+- A task is its title and its frontmatter: `area`, `scheduled`, `waiting`, `tickets`, `prs`, and `links`
 - A canceled task also carries `why_canceled`, and no other task does
 - A task holds a checklist of items, each done or not, under `/api/tasks/{id}/checklist/items`
 - A task holds a memo of entries, each one thing done or thought, under `/api/tasks/{id}/memo/entries`

@@ -54,11 +54,9 @@ shell reads an unquoted `#` as a comment. Find a task's id with
 2. **File with `task new`.** The body (stdin)
    is a JSON object of its title alone, `{"title": "<title>"}`. Metadata
    goes through the flags `nabu task -h` lists, never hand-written in the body.
-   Do not invent a `--scheduled` time the user did not give. Leave
-   `--project` out when the task spans several or the repo does not
-   exist yet, and reuse a project already in `task ls --json` rather
-   than coining a near-duplicate. Put a ticket, PR, or page the user
-   mentions in `--ticket`, `--pr`, or `--link`.
+   Do not invent a `--scheduled` time the user did not give. Put a
+   ticket, PR, or page the user mentions in `--ticket`, `--pr`, or
+   `--link`.
 3. **Finish with `task done`, or give up with `task cancel`.** Run `nabu task done <id>`
    when the work is finished. Never write a status into the body or the
    frontmatter.
@@ -94,8 +92,7 @@ shell reads an unquoted `#` as a comment. Find a task's id with
 9. **Report the id and the frontmatter.** After a write, tell the user
    the title, the id as `#<id>`, and the status nabu printed. After
    `task new` and `task set`, also show the `frontmatter` nabu printed, as a YAML block in the order nabu prints
-   it, so the user can correct an `area` or `project` you chose on the
-   spot.
+   it, so the user can correct an `area` you chose on the spot.
 10. **Fix what the API refuses.** nabu exits 2 with the API's reason when a
    body or a value breaks the rules (a reason line too long, a canceled task
    without a reason); rewrite and run the command again.

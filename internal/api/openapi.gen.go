@@ -135,7 +135,6 @@ type Task struct {
 	// Id the number the task keeps for life
 	Id        int      `json:"id"`
 	Links     []string `json:"links"`
-	Project   *string  `json:"project"`
 	Prs       []string `json:"prs"`
 	Scheduled *string  `json:"scheduled"`
 	Status    Status   `json:"status"`
@@ -212,7 +211,6 @@ type PatchApiMemoEntriesIdJSONBody struct {
 type PostApiTasksJSONBody struct {
 	Area      Area      `json:"area"`
 	Links     *[]string `json:"links,omitempty"`
-	Project   *string   `json:"project,omitempty"`
 	Prs       *[]string `json:"prs,omitempty"`
 	Scheduled *string   `json:"scheduled,omitempty"`
 	Tickets   *[]string `json:"tickets,omitempty"`
@@ -224,7 +222,6 @@ type PostApiTasksJSONBody struct {
 type PatchApiTasksIdJSONBody struct {
 	Area      *Area     `json:"area,omitempty"`
 	Links     *[]string `json:"links,omitempty"`
-	Project   *string   `json:"project,omitempty"`
 	Prs       *[]string `json:"prs,omitempty"`
 	Scheduled *string   `json:"scheduled,omitempty"`
 	Status    *Status   `json:"status,omitempty"`

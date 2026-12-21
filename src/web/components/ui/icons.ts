@@ -21,7 +21,6 @@ export {
   IconCloudSnow as CloudSnowIcon,
   IconCloudStorm as CloudStormIcon,
   IconDots as DotsIcon,
-  IconFolder as FolderIcon,
   IconGitPullRequest as GitPullRequestIcon,
   IconHome as HomeIcon,
   IconHourglass as HourglassIcon,

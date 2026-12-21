@@ -46,7 +46,7 @@ describe("/api/tasks", () => {
       ...task,
       id: 1,
       status: "todo",
-      project: null,
+      scheduled: null,
       tickets: [],
       why_canceled: [],
     });
@@ -63,7 +63,7 @@ describe("/api/tasks", () => {
 
   it("refuses a task out of shape with 422", async () => {
     for (const bad of [
-      { ...task, project: "Bad Project" },
+      { ...task, project: "nabu" },
       { ...task, area: "hobby" },
       { ...task, scheduled: "tomorrow" },
       { ...task, tickets: ["http://example.com/1"] },
@@ -81,12 +81,12 @@ describe("/api/tasks", () => {
 
   it("names every problem of a task, one per line", async () => {
     const res = await json(
-      await call("POST", "/api/tasks", { ...task, project: "Bad Project", area: "hobby" }),
+      await call("POST", "/api/tasks", { ...task, area: "hobby", waiting: " " }),
     );
     expect(res.status).toBe(422);
     expect(res.body.error.split("\n")).toEqual([
       expect.stringMatching(/^area: /),
-      expect.stringMatching(/^project: /),
+      expect.stringMatching(/^waiting: /),
     ]);
   });
 
@@ -100,26 +100,26 @@ describe("/api/tasks", () => {
   });
 
   it("changes fields, drops optional ones with null, and records the row before and after", async () => {
-    await call("POST", "/api/tasks", { ...task, project: "nabu", waiting: "review" });
+    await call("POST", "/api/tasks", { ...task, scheduled: "2026-11-20", waiting: "review" });
     const res = await json(
       await call("PATCH", "/api/tasks/1", {
         status: "done",
-        project: null,
+        scheduled: null,
         waiting: null,
       }),
     );
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({
       status: "done",
-      project: null,
+      scheduled: null,
       waiting: null,
     });
 
     const row = await env.DB.prepare(
       "SELECT before, after FROM events WHERE action = 'update'",
     ).first<{ before: string; after: string }>();
-    expect(JSON.parse(row!.before)).toMatchObject({ status: "todo", project: "nabu" });
-    expect(JSON.parse(row!.after)).toMatchObject({ status: "done", project: null });
+    expect(JSON.parse(row!.before)).toMatchObject({ status: "todo", scheduled: "2026-11-20" });
+    expect(JSON.parse(row!.after)).toMatchObject({ status: "done", scheduled: null });
   });
 
   it("refuses to cancel a task that does not say why", async () => {

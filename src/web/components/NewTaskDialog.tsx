@@ -42,7 +42,6 @@ export function NewTaskDialog({
 }) {
   const [title, setTitle] = useState("");
   const [area, setArea] = useState<Area>("personal");
-  const [project, setProject] = useState("");
   const [scheduled, setScheduled] = useState<string | null>(null);
   const [checklist, setChecklist] = useState("");
   const [memo, setMemo] = useState("");
@@ -50,7 +49,6 @@ export function NewTaskDialog({
 
   const reset = () => {
     setTitle("");
-    setProject("");
     setScheduled(null);
     setChecklist("");
     setMemo("");
@@ -62,7 +60,6 @@ export function NewTaskDialog({
     const made = await addTask({
       title: title.trim(),
       area,
-      project: project.trim() || undefined,
       scheduled: scheduled ?? undefined,
     });
     if (typeof made === "string") return setError(made);
@@ -92,9 +89,7 @@ export function NewTaskDialog({
               {
                 value: "meta",
                 title: "Meta",
-                hint: [scheduled && fmt(scheduled), area, project.trim()]
-                  .filter(Boolean)
-                  .join(" · "),
+                hint: [scheduled && fmt(scheduled), area].filter(Boolean).join(" · "),
                 children: (
                   <Stack gap="sm">
                     <Group>
@@ -106,12 +101,6 @@ export function NewTaskDialog({
                       />
                     </Group>
                     <Choice label="Area" data={AREAS} value={area} onChange={setArea} />
-                    <LineInput
-                      label="Project"
-                      placeholder="Project (kebab-case)"
-                      value={project}
-                      onChange={setProject}
-                    />
                   </Stack>
                 ),
               },
