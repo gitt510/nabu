@@ -23,7 +23,6 @@ export {
   IconDots as DotsIcon,
   IconGitPullRequest as GitPullRequestIcon,
   IconHome as HomeIcon,
-  IconHourglass as HourglassIcon,
   IconKeyboard as KeyboardIcon,
   IconLayoutSidebarLeftCollapse as LayoutSidebarLeftCollapseIcon,
   IconLayoutSidebarLeftExpand as LayoutSidebarLeftExpandIcon,
@@ -36,7 +35,6 @@ export {
   IconSeedling as SeedlingIcon,
   IconStack2 as Stack2Icon,
   IconSun as SunIcon,
-  IconTag as TagIcon,
   IconTicket as TicketIcon,
   IconTrash as TrashIcon,
 } from "@tabler/icons-react";

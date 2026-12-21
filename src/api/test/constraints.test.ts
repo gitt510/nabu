@@ -1,9 +1,9 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { AREAS, STATUSES } from "../schema";
+import { STATUSES } from "../schema";
 
 // The D1 CHECK constraints are a copy of rules schema.ts owns, kept as the last guard against a write that
-// skips the API. These tests fail when the two drift apart, so a change to STATUSES or AREAS comes with a
+// skips the API. These tests fail when the two drift apart, so a change to STATUSES comes with a
 // migration that rebuilds the table.
 
 const tableSQL = async () =>
@@ -21,7 +21,6 @@ const insert = (fields: Record<string, string>) => {
   const row = {
     title: "A",
     status: "todo",
-    area: "work",
     created: "now",
     updated: "now",
     ...fields,
@@ -44,13 +43,8 @@ describe("the tasks table", () => {
     expect(new Set(allowed(await tableSQL(), "status"))).toEqual(new Set(STATUSES));
   });
 
-  it("lets in exactly the areas schema.ts gives", async () => {
-    expect(new Set(allowed(await tableSQL(), "area"))).toEqual(new Set(AREAS));
-  });
-
   it("enforces its CHECK constraints on a write that skips the API", async () => {
     await expect(insert({ status: "wip" })).rejects.toThrow(/CHECK constraint failed/);
-    await expect(insert({ area: "hobby" })).rejects.toThrow(/CHECK constraint failed/);
     await expect(insert({ status: "canceled" })).rejects.toThrow(/CHECK constraint failed/);
     await expect(insert({ status: "done", why_canceled: '["no use for it now"]' })).rejects.toThrow(
       /CHECK constraint failed/,

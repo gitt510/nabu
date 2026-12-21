@@ -15,7 +15,7 @@ import (
 	"time"
 )
 
-// Task, Status, Area, Habit, ChecklistItem, and MemoEntry are generated from openapi.json, the document
+// Task, Status, Habit, and ChecklistItem are generated from openapi.json, the document
 // the API serves at /api/openapi.json, so the CLI keeps no copy of its own.
 //go:generate go tool oapi-codegen -generate types -package api -o openapi.gen.go ../../openapi.json
 
@@ -140,35 +140,6 @@ func (c *Client) EditChecklistItem(id int, text string) (ChecklistItem, error) {
 // DeleteChecklistItem removes the checklist item with id.
 func (c *Client) DeleteChecklistItem(id int) error {
 	return c.do(http.MethodDelete, fmt.Sprintf("/api/checklist-items/%d", id), nil, nil)
-}
-
-// MemoEntries returns the memo of the task with id taskID, in the order its entries were added.
-func (c *Client) MemoEntries(taskID int) ([]MemoEntry, error) {
-	var out []MemoEntry
-	return out, c.do(http.MethodGet, taskPath(taskID)+"/memo/entries", nil, &out)
-}
-
-// AllMemoEntries returns every entry of every task, by task, then in the order added.
-func (c *Client) AllMemoEntries() ([]MemoEntry, error) {
-	var out []MemoEntry
-	return out, c.do(http.MethodGet, "/api/memo-entries", nil, &out)
-}
-
-// AddMemoEntry adds an entry last in the memo of the task with id taskID.
-func (c *Client) AddMemoEntry(taskID int, text string) (MemoEntry, error) {
-	var out MemoEntry
-	return out, c.do(http.MethodPost, taskPath(taskID)+"/memo/entries", PostApiTasksIdMemoEntriesJSONBody{Text: text}, &out)
-}
-
-// EditMemoEntry replaces the text of the memo entry with id.
-func (c *Client) EditMemoEntry(id int, text string) (MemoEntry, error) {
-	var out MemoEntry
-	return out, c.do(http.MethodPatch, fmt.Sprintf("/api/memo-entries/%d", id), PatchApiMemoEntriesIdJSONBody{Text: text}, &out)
-}
-
-// DeleteMemoEntry removes the memo entry with id.
-func (c *Client) DeleteMemoEntry(id int) error {
-	return c.do(http.MethodDelete, fmt.Sprintf("/api/memo-entries/%d", id), nil, nil)
 }
 
 // Schema returns the task contract as JSON Schema, the rules every write must meet.

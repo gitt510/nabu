@@ -14,11 +14,7 @@ import (
 // fields says what each key means and accepts.
 type meta struct {
 	Created   string   `json:"created,omitempty"`
-	Area      string   `json:"area,omitempty"`
 	Scheduled string   `json:"scheduled,omitempty"`
-	Waiting   string   `json:"waiting,omitempty"`
-	Tickets   []string `json:"tickets,omitempty"`
-	Prs       []string `json:"prs,omitempty"`
 	Links     []string `json:"links,omitempty"`
 }
 
@@ -49,12 +45,6 @@ var fields = []field{
 		str: func(m *meta) *string { return &m.Created },
 	},
 	{
-		key: "area", flag: "area", onNew: true,
-		usage: "which side of life the task belongs to; required",
-		doc:   "--area is which side of life the task belongs to.",
-		str:   func(m *meta) *string { return &m.Area },
-	},
-	{
 		key: "scheduled", flag: "scheduled", onNew: true,
 		usage: "planned work time, or a date for the whole day",
 		doc:   "--scheduled is the time the work is planned to happen, not a deadline, or a date for the whole day.",
@@ -62,34 +52,12 @@ var fields = []field{
 		str:   func(m *meta) *string { return &m.Scheduled },
 	},
 	{
-		key: "waiting", flag: "waiting",
-		usage: "who or what the next action waits on",
-		doc:   "--waiting names who or what the next action waits on: while it is set the ball is with someone else.",
-		clear: "drop waiting: the ball is back",
-		str:   func(m *meta) *string { return &m.Waiting },
-	},
-	{
-		key: "tickets", flag: "ticket", onNew: true,
-		usage: "work item URL: issue, Wrike, Zendesk; repeatable",
-		clear: "drop every ticket",
-		list:  func(m *meta) *[]string { return &m.Tickets },
-	},
-	{
-		key: "prs", flag: "pr", onNew: true,
-		usage: "pull request URL; repeatable",
-		clear: "drop every pr",
-		list:  func(m *meta) *[]string { return &m.Prs },
-	},
-	{
 		key: "links", flag: "link", onNew: true,
-		usage: "any other URL: repo, article, post; repeatable",
+		usage: "URL the task points at: ticket, pull request, page; repeatable",
 		clear: "drop every link",
 		list:  func(m *meta) *[]string { return &m.Links },
 	},
 }
-
-// urlDoc says how the three URL lists are told apart.
-const urlDoc = "a URL goes by what it points at, whoever opened it and whatever it is to this task: --ticket is a work item (an issue, a Wrike task, a Zendesk request), --pr is a pull request, --link is everything else (a repo, an article, a post). each URL is added once."
 
 // render writes the YAML block task read prints above the body, or "" when
 // every field is empty.
@@ -118,7 +86,7 @@ func (m *meta) render() string {
 // metaOf is a task's frontmatter, an optional value the API sends as null
 // reading as "".
 func metaOf(t api.Task) meta {
-	return meta{Created: t.Created, Area: string(t.Area), Scheduled: orEmpty(t.Scheduled), Waiting: orEmpty(t.Waiting), Tickets: t.Tickets, Prs: t.Prs, Links: t.Links}
+	return meta{Created: t.Created, Scheduled: orEmpty(t.Scheduled), Links: t.Links}
 }
 
 func orEmpty(s *string) string {
@@ -193,10 +161,11 @@ func (mf *metaFlags) help() string {
 			lines = append(lines, f.doc)
 		}
 	}
+	lines = append(lines, "--link adds a URL the task points at, each URL once: a ticket, a pull request, any page.")
 	if mf.set {
-		lines = append(lines, "--ticket, --pr and --link add to their list; the matching --clear-* empties it first.")
+		lines = append(lines, "--clear-links empties the list first.")
 	}
-	return strings.Join(append(lines, urlDoc), "\n")
+	return strings.Join(lines, "\n")
 }
 
 // given reports whether any frontmatter flag was passed.

@@ -20,8 +20,10 @@
           "status": {
             "$ref": "#/components/schemas/Status"
           },
-          "area": {
-            "$ref": "#/components/schemas/Area"
+          "desc": {
+            "type": "string",
+            "maxLength": 8192,
+            "description": "free text under the title, \"\" when there is none"
           },
           "scheduled": {
             "type": [
@@ -30,36 +32,14 @@
             ],
             "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2}))?$"
           },
-          "waiting": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "pattern": "^[^\\n]*\\S[^\\n]*$"
-          },
-          "tickets": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "pattern": "^https:\\/\\/[^\\s/?#]+"
-            },
-            "uniqueItems": true
-          },
-          "prs": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "pattern": "^https:\\/\\/[^\\s/?#]+"
-            },
-            "uniqueItems": true
-          },
           "links": {
             "type": "array",
             "items": {
               "type": "string",
               "pattern": "^https:\\/\\/[^\\s/?#]+"
             },
-            "uniqueItems": true
+            "uniqueItems": true,
+            "description": "the URLs the task points at: tickets, pull requests, pages"
           },
           "why_canceled": {
             "type": "array",
@@ -81,11 +61,8 @@
           "id",
           "title",
           "status",
-          "area",
+          "desc",
           "scheduled",
-          "waiting",
-          "tickets",
-          "prs",
           "links",
           "why_canceled",
           "created",
@@ -99,13 +76,6 @@
           "todo",
           "done",
           "canceled"
-        ]
-      },
-      "Area": {
-        "type": "string",
-        "enum": [
-          "work",
-          "personal"
         ]
       },
       "Habit": {
@@ -162,36 +132,6 @@
           "position",
           "text",
           "done",
-          "created",
-          "updated"
-        ],
-        "additionalProperties": false
-      },
-      "MemoEntry": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "integer"
-          },
-          "task_id": {
-            "type": "integer"
-          },
-          "text": {
-            "type": "string",
-            "maxLength": 45,
-            "pattern": "\\S"
-          },
-          "created": {
-            "type": "string"
-          },
-          "updated": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "task_id",
-          "text",
           "created",
           "updated"
         ],
@@ -411,34 +351,15 @@
                     "type": "string",
                     "pattern": "^[^\\n]*\\S[^\\n]*$"
                   },
-                  "area": {
-                    "$ref": "#/components/schemas/Area"
+                  "desc": {
+                    "type": "string",
+                    "maxLength": 8192,
+                    "default": "",
+                    "description": "free text under the title, \"\" when there is none"
                   },
                   "scheduled": {
                     "type": "string",
                     "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2}))?$"
-                  },
-                  "waiting": {
-                    "type": "string",
-                    "pattern": "^[^\\n]*\\S[^\\n]*$"
-                  },
-                  "tickets": {
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "pattern": "^https:\\/\\/[^\\s/?#]+"
-                    },
-                    "default": [],
-                    "uniqueItems": true
-                  },
-                  "prs": {
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "pattern": "^https:\\/\\/[^\\s/?#]+"
-                    },
-                    "default": [],
-                    "uniqueItems": true
                   },
                   "links": {
                     "type": "array",
@@ -451,8 +372,7 @@
                   }
                 },
                 "required": [
-                  "title",
-                  "area"
+                  "title"
                 ],
                 "additionalProperties": false
               }
@@ -566,8 +486,10 @@
                   "status": {
                     "$ref": "#/components/schemas/Status"
                   },
-                  "area": {
-                    "$ref": "#/components/schemas/Area"
+                  "desc": {
+                    "type": "string",
+                    "maxLength": 8192,
+                    "description": "free text under the title, \"\" when there is none"
                   },
                   "scheduled": {
                     "type": [
@@ -576,36 +498,14 @@
                     ],
                     "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2}))?$"
                   },
-                  "waiting": {
-                    "type": [
-                      "string",
-                      "null"
-                    ],
-                    "pattern": "^[^\\n]*\\S[^\\n]*$"
-                  },
-                  "tickets": {
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "pattern": "^https:\\/\\/[^\\s/?#]+"
-                    },
-                    "uniqueItems": true
-                  },
-                  "prs": {
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "pattern": "^https:\\/\\/[^\\s/?#]+"
-                    },
-                    "uniqueItems": true
-                  },
                   "links": {
                     "type": "array",
                     "items": {
                       "type": "string",
                       "pattern": "^https:\\/\\/[^\\s/?#]+"
                     },
-                    "uniqueItems": true
+                    "uniqueItems": true,
+                    "description": "the URLs the task points at: tickets, pull requests, pages"
                   },
                   "why_canceled": {
                     "type": "array",
@@ -687,7 +587,7 @@
         ],
         "responses": {
           "204": {
-            "description": "deleted with its checklist and memo; its events stay"
+            "description": "deleted with its checklist; its events stay"
           },
           "404": {
             "description": "no such task",
@@ -1303,285 +1203,6 @@
           },
           "404": {
             "description": "no such item",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ]
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/tasks/{id}/memo/entries": {
-      "get": {
-        "parameters": [
-          {
-            "schema": {
-              "type": [
-                "integer",
-                "null"
-              ]
-            },
-            "required": false,
-            "name": "id",
-            "in": "path"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "the memo of the task, in the order its entries were added",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/MemoEntry"
-                  }
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "no such task",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ]
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "parameters": [
-          {
-            "schema": {
-              "type": [
-                "integer",
-                "null"
-              ]
-            },
-            "required": false,
-            "name": "id",
-            "in": "path"
-          }
-        ],
-        "requestBody": {
-          "description": "the new entry",
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "text": {
-                    "type": "string",
-                    "maxLength": 45,
-                    "pattern": "\\S"
-                  }
-                },
-                "required": [
-                  "text"
-                ],
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "the entry, last in the memo",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MemoEntry"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "no such task",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ]
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "the entry is out of shape",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ]
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/memo-entries": {
-      "get": {
-        "responses": {
-          "200": {
-            "description": "every entry of every task, by task, then in the order added",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/MemoEntry"
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/memo-entries/{id}": {
-      "patch": {
-        "parameters": [
-          {
-            "schema": {
-              "type": [
-                "integer",
-                "null"
-              ]
-            },
-            "required": false,
-            "name": "id",
-            "in": "path"
-          }
-        ],
-        "requestBody": {
-          "description": "the new text",
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "text": {
-                    "type": "string",
-                    "maxLength": 45,
-                    "pattern": "\\S"
-                  }
-                },
-                "required": [
-                  "text"
-                ],
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "the entry as it is now",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MemoEntry"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "no such entry",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ]
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "the text is out of shape",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ]
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "parameters": [
-          {
-            "schema": {
-              "type": [
-                "integer",
-                "null"
-              ]
-            },
-            "required": false,
-            "name": "id",
-            "in": "path"
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "deleted"
-          },
-          "404": {
-            "description": "no such entry",
             "content": {
               "application/json": {
                 "schema": {

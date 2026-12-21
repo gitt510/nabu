@@ -1,11 +1,9 @@
 import { useState } from "react";
 
-import { AREAS, LINE_LIMIT } from "../../api/schema";
-import { addChecklistItem, addMemoEntry, addTask } from "../api";
+import { addChecklistItem, addTask } from "../api";
 import { fmt, todayKey } from "../time";
 import {
   Button,
-  Choice,
   DatePickerButton,
   Dialog,
   ErrorText,
@@ -17,8 +15,6 @@ import {
   Stack,
 } from "./ui";
 
-type Area = (typeof AREAS)[number];
-
 const linesOf = (text: string) =>
   text
     .split("\n")
@@ -27,9 +23,9 @@ const linesOf = (text: string) =>
 const count = (n: number) => (n ? `${n} line${n === 1 ? "" : "s"}` : undefined);
 
 /**
- * task を足す。題の下に、開いた task と同じ Meta・Checklist・Memo の段を区切って並べ、どれも最初は畳んでおく。
+ * task を足す。題の下に、開いた task と同じ Meta・Desc・Checklist の段を区切って並べ、どれも最初は畳んでおく。
  * 題だけ書いて Enter で足せる。畳んだ段には入れたものの要約を添える。
- * 作ってから Checklist と Memo を書き足すので、途中で断られたら、その時点までの task は残る
+ * 作ってから Checklist を書き足すので、途中で断られたら、その時点までの task は残る
  */
 export function NewTaskDialog({
   opened,
@@ -41,17 +37,16 @@ export function NewTaskDialog({
   onAdded: () => void;
 }) {
   const [title, setTitle] = useState("");
-  const [area, setArea] = useState<Area>("personal");
   const [scheduled, setScheduled] = useState<string | null>(null);
   const [checklist, setChecklist] = useState("");
-  const [memo, setMemo] = useState("");
+  const [desc, setDesc] = useState("");
   const [error, setError] = useState<string>();
 
   const reset = () => {
     setTitle("");
     setScheduled(null);
     setChecklist("");
-    setMemo("");
+    setDesc("");
     setError(undefined);
   };
 
@@ -59,17 +54,16 @@ export function NewTaskDialog({
     if (!title.trim()) return;
     const made = await addTask({
       title: title.trim(),
-      area,
+      desc: desc.trim(),
       scheduled: scheduled ?? undefined,
     });
     if (typeof made === "string") return setError(made);
     let problem: string | undefined;
     for (const text of linesOf(checklist)) problem ??= await addChecklistItem(made.id, text);
-    for (const text of linesOf(memo)) problem ??= await addMemoEntry(made.id, text);
     onAdded();
     reset();
     // task はもうあるので、欄は空けて、もう一度送って二重に作らないようにする
-    if (problem) return setError(`#${made.id} was added, but: ${problem}`);
+    if (problem) return setError(`The task was added, but: ${problem}`);
     onClose();
   };
 
@@ -89,19 +83,30 @@ export function NewTaskDialog({
               {
                 value: "meta",
                 title: "Meta",
-                hint: [scheduled && fmt(scheduled), area].filter(Boolean).join(" · "),
+                hint: scheduled ? fmt(scheduled) : undefined,
                 children: (
-                  <Stack gap="sm">
-                    <Group>
-                      <DatePickerButton
-                        label={scheduled ? fmt(scheduled) : "Schedule"}
-                        value={scheduled}
-                        today={todayKey()}
-                        onSelect={setScheduled}
-                      />
-                    </Group>
-                    <Choice label="Area" data={AREAS} value={area} onChange={setArea} />
-                  </Stack>
+                  <Group>
+                    <DatePickerButton
+                      label={scheduled ? fmt(scheduled) : "Schedule"}
+                      value={scheduled}
+                      today={todayKey()}
+                      onSelect={setScheduled}
+                    />
+                  </Group>
+                ),
+              },
+              {
+                value: "desc",
+                title: "Desc",
+                hint: count(linesOf(desc).length),
+                children: (
+                  <LinesInput
+                    label="Desc"
+                    hideLabel
+                    placeholder="Add details"
+                    value={desc}
+                    onChange={setDesc}
+                  />
                 ),
               },
               {
@@ -115,20 +120,6 @@ export function NewTaskDialog({
                     description="One item per line"
                     value={checklist}
                     onChange={setChecklist}
-                  />
-                ),
-              },
-              {
-                value: "memo",
-                title: "Memo",
-                hint: count(linesOf(memo).length),
-                children: (
-                  <LinesInput
-                    label="Memo"
-                    hideLabel
-                    description={`One note per line, up to ${LINE_LIMIT} characters each`}
-                    value={memo}
-                    onChange={setMemo}
                   />
                 ),
               },

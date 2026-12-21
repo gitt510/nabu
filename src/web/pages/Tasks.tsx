@@ -17,7 +17,6 @@ import {
   useTable,
 } from "@tanstack/react-table";
 
-import { AREAS } from "../../api/schema";
 import type { TaskView } from "../api";
 import { TaskTable } from "../components/TaskTable";
 import {
@@ -55,13 +54,6 @@ const time = (iso: string | null) => (iso ? instant(iso).getTime() : undefined);
 const helper = createColumnHelper<typeof features, TaskView>();
 const columns = helper.columns([
   helper.accessor("title", { id: "title", sortFn: "alphanumeric" }),
-  // area は選んだもののどれかに当たれば残し、何も選んでいなければ絞らない
-  helper.accessor("area", { id: "area", filterFn: "arrHas", sortFn: "alphanumeric" }),
-  helper.accessor((t) => time(t.scheduled), {
-    id: "scheduled",
-    sortFn: "basic",
-    sortUndefined: "last",
-  }),
   helper.accessor((t) => time(t.created), { id: "created", sortFn: "basic", sortDescFirst: true }),
   // 閉じた task では閉じた日の代わりになる（閉じた日は持たない）
   helper.accessor((t) => time(t.updated), { id: "updated", sortFn: "basic", sortDescFirst: true }),
@@ -76,7 +68,7 @@ const columns = helper.columns([
 /**
  * task を並べる page。表の行を押すとその場で開き、もう一度押すと閉じる。開くのは 1 つだけで、URL に残す。
  * 見出しを押すと並べ替え、最初は新しいものから。
- * 左の列の CheckFacet で、開いている task と閉じた task、予定の有無・area を絞る（それぞれに、ほかの軸の絞り込みを効かせた数を添える）。最初は開いている task だけ
+ * 左の列の CheckFacet で、開いている task と閉じた task、予定の有無を絞る（それぞれに、ほかの軸の絞り込みを効かせた数を添える）。最初は開いている task だけ
  */
 export function Tasks({
   tasks,
@@ -163,11 +155,6 @@ export function Tasks({
     <>
       {multi("state", "State", options(["open", "closed"]))}
       {multi("hasSchedule", "Schedule", options(["scheduled", "unscheduled"]))}
-      {multi(
-        "area",
-        "Area",
-        AREAS.map((a) => ({ value: a, label: a })),
-      )}
     </>
   );
 
@@ -204,7 +191,7 @@ export function Tasks({
   );
 }
 
-// facet の値の見出し。area は値のまま見せる
+// facet の値の見出し
 const LABEL: Record<string, string> = {
   open: "Open",
   closed: "Closed",

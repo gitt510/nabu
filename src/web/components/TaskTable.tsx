@@ -1,17 +1,31 @@
 import type { TaskView } from "../api";
-import { fmtDay } from "../time";
+import { fmt, fmtDay, ticket } from "../time";
+import { linkIcon } from "./linkIcon";
 import { STATUS_LABEL } from "./states";
 import { TaskDetail } from "./TaskDetail";
 import { TaskMenu } from "./TaskMenu";
-import { Caption, type FoldColumn, FoldTable } from "./ui";
+import {
+  CalendarIcon,
+  Caption,
+  type FoldColumn,
+  FoldTable,
+  Group,
+  type IconComponent,
+  Stack,
+  Tag,
+} from "./ui";
 
 /** 列の並び。sort を渡すと、見出しを押して並べ替えられる */
 const COLUMNS: FoldColumn[] = [
   { id: "title", header: "Title", keep: true },
-  { id: "scheduled", header: "Scheduled" },
-  { id: "area", header: "Area" },
   { id: "created", header: "Created", end: true, keep: true },
   { id: "updated", header: "Updated", end: true },
+];
+
+/** 題の横に添える札。予定日と link。持っていないものは出さない */
+const tags = (t: TaskView): { key: string; icon: IconComponent; label: string }[] => [
+  ...(t.scheduled ? [{ key: "scheduled", icon: CalendarIcon, label: fmt(t.scheduled) }] : []),
+  ...t.links.map((u) => ({ key: u, icon: linkIcon(u), label: ticket(u) })),
 ];
 
 /**
@@ -53,12 +67,18 @@ export function TaskTable({
           onToggle: () => onToggle(id),
           cells: {
             title: (
-              <>
-                {t.title} <Caption mono>#{t.id}</Caption>
-              </>
+              <Stack gap={2}>
+                <Group gap={6}>
+                  <span>{t.title}</span>
+                  {tags(t).map(({ key, icon, label }) => (
+                    <Tag key={key} icon={icon}>
+                      {label}
+                    </Tag>
+                  ))}
+                </Group>
+                {t.desc && id !== selected ? <Caption lines={2}>{t.desc}</Caption> : null}
+              </Stack>
             ),
-            area: <Caption>{t.area}</Caption>,
-            scheduled: t.scheduled ? <Caption mono>{fmtDay(t.scheduled)}</Caption> : null,
             created: <Caption mono>{fmtDay(t.created)}</Caption>,
             updated:
               t.status !== "todo" ? (

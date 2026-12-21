@@ -14,7 +14,7 @@ import "@mantine/dates/styles.css";
 import "@fontsource-variable/noto-sans-jp";
 import "@fontsource-variable/noto-sans-mono";
 
-// 書体は Noto Sans JP / Mono（上で package から読む）。色は Mantine の既定の palette だけ。
+// 書体は Noto Sans JP / Mono（上で package から読む）。色は Mantine の既定の palette だけ（dimmed は palette の 2 色の中間）。
 // 文字は 14px を床にする：xs を sm と同じ 14px に上げ、どの部品が xs を使っても 14px より小さくならない。
 // Badge と Kbd は段階表を使わず自前の大きさ（10px 前後）を持つので、ここで床に合わせる
 const theme = createTheme({
@@ -36,11 +36,14 @@ const theme = createTheme({
 });
 
 // dimmed は Mantine の既定（light gray.6 / dark dark.2）だと 14px の文字で AA（4.5:1）に届かない。
-// 既定の palette から一段濃い色を指す：light gray.7（約 8:1）、dark dark.1（約 7.7:1）
+// 一段濃い色（light gray.7 / dark dark.1）では本文との差がほとんどなく、題の下の desc が沈まない。
+// そこで既定と一段濃い色のちょうど中間を指す：AA を保ったまま、本文より一目で薄く見える
+const mid = (a: string, b: string) =>
+  `color-mix(in srgb, var(--mantine-color-${a}), var(--mantine-color-${b}))`;
 const resolver: CSSVariablesResolver = () => ({
   variables: {},
-  light: { "--mantine-color-dimmed": "var(--mantine-color-gray-7)" },
-  dark: { "--mantine-color-dimmed": "var(--mantine-color-dark-1)" },
+  light: { "--mantine-color-dimmed": mid("gray-6", "gray-7") },
+  dark: { "--mantine-color-dimmed": mid("dark-1", "dark-2") },
 });
 
 /** light / dark の明示選択だけを保存する key。index.html の inline script と共有する */

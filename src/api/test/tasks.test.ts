@@ -18,7 +18,6 @@ const json = async (res: Response) => ({ status: res.status, body: (await res.js
 
 const task = {
   title: "runtime を新しい version へ移行",
-  area: "work",
 };
 
 const events = async () =>
@@ -46,11 +45,13 @@ describe("/api/tasks", () => {
       ...task,
       id: 1,
       status: "todo",
+      desc: "",
       scheduled: null,
-      tickets: [],
+      links: [],
       why_canceled: [],
     });
-    expect(created.body).not.toHaveProperty("memo");
+    for (const gone of ["memo", "area", "waiting", "tickets", "prs"])
+      expect(created.body).not.toHaveProperty(gone);
     expect(created.body.created).toBe(created.body.updated);
 
     expect(await json(await call("GET", "/api/tasks/1"))).toEqual({
@@ -64,9 +65,14 @@ describe("/api/tasks", () => {
   it("refuses a task out of shape with 422", async () => {
     for (const bad of [
       { ...task, project: "nabu" },
-      { ...task, area: "hobby" },
+      { ...task, area: "work" },
+      { ...task, desc: null },
+      { ...task, desc: "あ".repeat(8193) },
       { ...task, scheduled: "tomorrow" },
-      { ...task, tickets: ["http://example.com/1"] },
+      { ...task, waiting: "review" },
+      { ...task, tickets: [] },
+      { ...task, prs: [] },
+      { ...task, links: ["http://example.com/1"] },
       { ...task, links: ["https://example.com/1", "https://example.com/1"] },
       { ...task, status: "done" },
       { ...task, why_canceled: ["今は使い道がない"] },
@@ -80,14 +86,21 @@ describe("/api/tasks", () => {
   });
 
   it("names every problem of a task, one per line", async () => {
-    const res = await json(
-      await call("POST", "/api/tasks", { ...task, area: "hobby", waiting: " " }),
-    );
+    const res = await json(await call("POST", "/api/tasks", { ...task, title: " ", desc: 1 }));
     expect(res.status).toBe(422);
     expect(res.body.error.split("\n")).toEqual([
-      expect.stringMatching(/^area: /),
-      expect.stringMatching(/^waiting: /),
+      expect.stringMatching(/^title: /),
+      expect.stringMatching(/^desc: /),
     ]);
+  });
+
+  it("keeps a desc of many lines as written, and empties it with an empty string", async () => {
+    const desc = "行をその場で開く形にした\n\n狭い画面は https://example.com/a で見る";
+    expect((await json(await call("POST", "/api/tasks", { ...task, desc }))).body.desc).toBe(desc);
+    expect((await json(await call("GET", "/api/tasks/1"))).body.desc).toBe(desc);
+    const res = await json(await call("PATCH", "/api/tasks/1", { desc: "" }));
+    expect(res.status).toBe(200);
+    expect(res.body.desc).toBe("");
   });
 
   it("files two tasks of the same title as two tasks", async () => {
@@ -100,19 +113,17 @@ describe("/api/tasks", () => {
   });
 
   it("changes fields, drops optional ones with null, and records the row before and after", async () => {
-    await call("POST", "/api/tasks", { ...task, scheduled: "2026-11-20", waiting: "review" });
+    await call("POST", "/api/tasks", { ...task, scheduled: "2026-11-20" });
     const res = await json(
       await call("PATCH", "/api/tasks/1", {
         status: "done",
         scheduled: null,
-        waiting: null,
       }),
     );
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({
       status: "done",
       scheduled: null,
-      waiting: null,
     });
 
     const row = await env.DB.prepare(
@@ -173,13 +184,13 @@ describe("/api/tasks", () => {
 });
 
 describe("/api/schema", () => {
-  it("returns the task contract as JSON Schema, the line limit and the areas in it", async () => {
+  it("returns the task contract as JSON Schema, the line limit and the desc limit in it", async () => {
     const res = await json(await call("GET", "/api/schema"));
     expect(res.status).toBe(200);
     expect(res.body.patch.properties.why_canceled.items.maxLength).toBe(45);
     for (const schema of [res.body.create, res.body.patch]) {
-      expect(schema.properties.area).toEqual({ $ref: "#/$defs/Area" });
-      expect(schema.$defs.Area.enum).toEqual(["work", "personal"]);
+      expect(schema.properties.desc.maxLength).toBe(8192);
+      expect(schema.properties).not.toHaveProperty("area");
     }
   });
 });

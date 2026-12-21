@@ -31,7 +31,7 @@ func taskCmd(e *env) *cobra.Command {
 		taskLsCmd(e), taskGrepCmd(e),
 		taskReadCmd(e), taskSchemaCmd(e),
 		taskNewCmd(e), taskReplaceCmd(e), taskSetCmd(e), taskDoneCmd(e), taskCancelCmd(e), taskReopenCmd(e), taskRmCmd(e),
-		taskChecklistCmd(e), taskMemoCmd(e),
+		taskChecklistCmd(e),
 	)
 	return cmd
 }
@@ -72,10 +72,9 @@ type result struct {
 	Status      api.Status `json:"status,omitempty"`
 	Frontmatter *meta      `json:"frontmatter,omitempty"`
 	Items       []string   `json:"items,omitempty"`
-	Memo        []string   `json:"memo,omitempty"`
 }
 
-// readTaskBody reads a body: a JSON object of a task's title, sent to the API as it is.
+// readTaskBody reads a body: a JSON object of a task's title and desc, sent to the API as it is.
 func readTaskBody(content string, e *env) (map[string]any, error) {
 	body, err := readBody(content, e.stdin)
 	if err != nil {
@@ -83,13 +82,13 @@ func readTaskBody(content string, e *env) (map[string]any, error) {
 	}
 	var fields map[string]any
 	if err := json.Unmarshal(body, &fields); err != nil || fields == nil {
-		return nil, errors.New("the body must be a JSON object of the task's title (see task schema)")
+		return nil, errors.New("the body must be a JSON object of the task's title and desc (see task schema)")
 	}
 	return fields, nil
 }
 
 // bodyHelp is the body as the help states it; every command that takes one points here.
-const bodyHelp = "the body is a JSON object of the task's title, as task schema gives it; the API refuses one that breaks the task contract, and says why."
+const bodyHelp = "the body is a JSON object of the task's title and its desc, free text under the title that may be left out, as task schema gives it; the API refuses one that breaks the task contract, and says why."
 
 func taskNewCmd(e *env) *cobra.Command {
 	var content string
@@ -138,7 +137,7 @@ func taskReplaceCmd(e *env) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "replace <id>",
 		Short:   "replace a task's body, keeping its frontmatter",
-		Long:    "replaces the title the body gives, in a task of any status; its frontmatter is kept as is (see task set).\nthe body is read from stdin unless --content is given.\n" + bodyHelp,
+		Long:    "replaces the title or desc the body gives, in a task of any status, keeping the one it leaves out; its frontmatter is kept as is (see task set).\nthe body is read from stdin unless --content is given.\n" + bodyHelp,
 		GroupID: "update",
 		Args:    cobra.ExactArgs(1),
 		RunE: withTask(e, func(id int, _ []string) int {
@@ -165,7 +164,7 @@ func taskSetCmd(e *env) *cobra.Command {
 	var mf *metaFlags
 	cmd := &cobra.Command{
 		Use:     "set <id>",
-		Short:   "change a task's frontmatter (area, scheduled, waiting, tickets, prs, links)",
+		Short:   "change a task's frontmatter (scheduled, links)",
 		Long:    "changes the frontmatter of a task in any status and prints it as stored; the body is kept as is (see task replace).",
 		GroupID: "update",
 		Args:    cobra.ExactArgs(1),
@@ -382,107 +381,6 @@ func taskChecklistCmd(e *env) *cobra.Command {
 	return cmd
 }
 
-// taskMemoCmd is the group of commands on a task's memo.
-func taskMemoCmd(e *env) *cobra.Command {
-	cmd := parentCmd(e, &cobra.Command{
-		Use:     "memo",
-		Short:   "list and change a task's memo",
-		GroupID: "update",
-	})
-	cmd.AddCommand(&cobra.Command{
-		Use:   "add <id> <text>...",
-		Short: "add entries to a task's memo",
-		Long:  "adds an entry for each <text> last in the memo of a task in any status, in the order given",
-		Args:  cobra.MinimumNArgs(2),
-		RunE: withTask(e, func(id int, texts []string) int {
-			c, err := client()
-			if err != nil {
-				return fail(e.stderr, err, exitFail)
-			}
-			t, err := c.Get(id)
-			if err != nil {
-				return fail(e.stderr, err, exitFail)
-			}
-			for _, text := range texts {
-				if _, err := c.AddMemoEntry(t.Id, text); err != nil {
-					return fail(e.stderr, err, exitFail)
-				}
-			}
-			return emit(e.stdout, result{Action: "task memo add", ID: t.Id, Status: t.Status, Memo: texts})
-		}),
-	}, &cobra.Command{
-		Use:   "ls <id>",
-		Short: "list a task's memo",
-		Long:  "prints each entry of a task's memo in order, tab-separated: its number and its text",
-		Args:  cobra.ExactArgs(1),
-		RunE: withTask(e, func(id int, _ []string) int {
-			c, err := client()
-			if err != nil {
-				return fail(e.stderr, err, exitFail)
-			}
-			_, entries, err := memo(c, id)
-			if err != nil {
-				return fail(e.stderr, err, exitFail)
-			}
-			for i, en := range entries {
-				fmt.Fprintf(e.stdout, "%d\t%s\n", i+1, en.Text)
-			}
-			return exitOK
-		}),
-	}, &cobra.Command{
-		Use:   "edit <id> <n> <text>",
-		Short: "rewrite an entry of a task's memo",
-		Long:  "replaces the text of entry <n> of a task's memo with <text>; <n> is the entry's number as task memo ls prints it",
-		Args:  cobra.ExactArgs(3),
-		RunE: withTask(e, func(id int, rest []string) int {
-			c, err := client()
-			if err != nil {
-				return fail(e.stderr, err, exitFail)
-			}
-			t, entries, err := memo(c, id)
-			if err != nil {
-				return fail(e.stderr, err, exitFail)
-			}
-			at, err := numbers(rest[:1], len(entries), "entry", "memo", id)
-			if err != nil {
-				return failNumber(e, err)
-			}
-			if _, err := c.EditMemoEntry(entries[at[0]].Id, rest[1]); err != nil {
-				return fail(e.stderr, err, exitFail)
-			}
-			return emit(e.stdout, result{Action: "task memo edit", ID: t.Id, Status: t.Status, Memo: rest[1:]})
-		}),
-	}, &cobra.Command{
-		Use:   "rm <id> <n>...",
-		Short: "remove entries from a task's memo",
-		Long:  "removes each entry <n> of a task's memo and prints their text; <n> is the entry's number as task memo ls prints it.\nno entry is removed unless every <n> names one",
-		Args:  cobra.MinimumNArgs(2),
-		RunE: withTask(e, func(id int, ns []string) int {
-			c, err := client()
-			if err != nil {
-				return fail(e.stderr, err, exitFail)
-			}
-			t, entries, err := memo(c, id)
-			if err != nil {
-				return fail(e.stderr, err, exitFail)
-			}
-			at, err := numbers(ns, len(entries), "entry", "memo", id)
-			if err != nil {
-				return failNumber(e, err)
-			}
-			texts := make([]string, len(at))
-			for i, n := range at {
-				if err := c.DeleteMemoEntry(entries[n].Id); err != nil {
-					return fail(e.stderr, err, exitFail)
-				}
-				texts[i] = entries[n].Text
-			}
-			return emit(e.stdout, result{Action: "task memo rm", ID: t.Id, Status: t.Status, Memo: texts})
-		}),
-	})
-	return cmd
-}
-
 // notANumber is a number of an item or an entry that does not parse.
 type notANumber string
 
@@ -491,7 +389,7 @@ func (n notANumber) Error() string {
 }
 
 // numbers reads each number in ns, as ls prints them from 1, as an index into
-// count of what (item, entry) in the list (checklist, memo) of task id.
+// count of what (item) in the list (checklist) of task id.
 func numbers(ns []string, count int, what, list string, id int) ([]int, error) {
 	at := make([]int, len(ns))
 	for i, n := range ns {
@@ -525,39 +423,6 @@ func checklist(c *api.Client, id int) (api.Task, []api.ChecklistItem, error) {
 	}
 	items, err := c.ChecklistItems(id)
 	return t, items, err
-}
-
-// memo returns the task with id and its memo, in order.
-func memo(c *api.Client, id int) (api.Task, []api.MemoEntry, error) {
-	t, err := c.Get(id)
-	if err != nil {
-		return t, nil, err
-	}
-	entries, err := c.MemoEntries(id)
-	return t, entries, err
-}
-
-// memoTexts returns the text of each entry of a memo, in order.
-func memoTexts(entries []api.MemoEntry) []string {
-	texts := make([]string, len(entries))
-	for i, en := range entries {
-		texts[i] = en.Text
-	}
-	return texts
-}
-
-// memosByTask reads every entry of every task at once, as the text of each
-// task's memo by its id.
-func memosByTask(c *api.Client) (map[int][]string, error) {
-	entries, err := c.AllMemoEntries()
-	if err != nil {
-		return nil, err
-	}
-	out := map[int][]string{}
-	for _, en := range entries {
-		out[en.TaskId] = append(out[en.TaskId], en.Text)
-	}
-	return out, nil
 }
 
 // taskChecklistCheckCmd marks items of a task's checklist done, or not done;
@@ -619,17 +484,17 @@ func taskSchemaCmd(e *env) *cobra.Command {
 	return cmd
 }
 
-// document is a task as task read prints it: its frontmatter, then its title, why it was canceled, and its memo.
-func document(t api.Task, memo []string) string {
+// document is a task as task read prints it: its frontmatter, then its title, its desc, and why it was canceled.
+func document(t api.Task) string {
 	m := metaOf(t)
-	return m.render() + renderBody(t, memo)
+	return m.render() + renderBody(t)
 }
 
 func taskReadCmd(e *env) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "read <id>",
 		Short:   "print a task, whatever its status",
-		Long:    "prints a task as markdown to read: its frontmatter block, then its title, why it was canceled, and its memo",
+		Long:    "prints a task as markdown to read: its frontmatter block, then its title, its desc, and why it was canceled",
 		GroupID: "read",
 		Args:    cobra.ExactArgs(1),
 		RunE: withTask(e, func(id int, _ []string) int {
@@ -637,11 +502,11 @@ func taskReadCmd(e *env) *cobra.Command {
 			if err != nil {
 				return fail(e.stderr, err, exitFail)
 			}
-			t, entries, err := memo(c, id)
+			t, err := c.Get(id)
 			if err != nil {
 				return fail(e.stderr, err, exitFail)
 			}
-			fmt.Fprint(e.stdout, document(t, memoTexts(entries)))
+			fmt.Fprint(e.stdout, document(t))
 			return exitOK
 		}),
 	}
@@ -686,13 +551,9 @@ func taskLsCmd(e *env) *cobra.Command {
 				tasks = slices.DeleteFunc(tasks, func(t api.Task) bool { return t.Status != status })
 			}
 			if asJSON {
-				memos, err := memosByTask(c)
-				if err != nil {
-					return fail(e.stderr, err, exitFail)
-				}
 				rows := make([]taskEntry, len(tasks))
 				for i, t := range tasks {
-					rows[i] = taskEntry{ID: t.Id, Status: t.Status, Title: t.Title, Frontmatter: metaOf(t), Updated: t.Updated, Body: renderBody(t, memos[t.Id])}
+					rows[i] = taskEntry{ID: t.Id, Status: t.Status, Title: t.Title, Frontmatter: metaOf(t), Updated: t.Updated, Body: renderBody(t)}
 				}
 				return emit(e.stdout, rows)
 			}
@@ -767,14 +628,10 @@ func taskGrepCmd(e *env) *cobra.Command {
 			if err != nil {
 				return fail(e.stderr, err, exitFail)
 			}
-			memos, err := memosByTask(c)
-			if err != nil {
-				return fail(e.stderr, err, exitFail)
-			}
 			matches := []match{}
 			q := strings.ToLower(query)
 			for _, t := range tasks {
-				for i, l := range strings.Split(document(t, memos[t.Id]), "\n") {
+				for i, l := range strings.Split(document(t), "\n") {
 					if strings.Contains(strings.ToLower(l), q) {
 						matches = append(matches, match{ID: t.Id, Status: t.Status, Line: i + 1, Text: l})
 					}

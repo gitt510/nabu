@@ -3,19 +3,20 @@
 import { z } from "zod";
 
 export const STATUSES = ["todo", "done", "canceled"] as const;
-export const AREAS = ["work", "personal"] as const;
 
 // LINE_LIMIT is the most characters a section line may carry: one fact a reader takes in at a glance.
 export const LINE_LIMIT = 45;
 
+// DESC_LIMIT is the most characters a desc may carry, as many as Google Tasks lets the details of a task hold.
+export const DESC_LIMIT = 8192;
+
 // SECTIONS are the lists of lines a task carries in its row: the reason a canceled task was closed.
 export const SECTIONS = ["why_canceled"] as const;
-export const LISTS = ["tickets", "prs", "links"] as const;
+export const LISTS = ["links"] as const;
 
 // The ids name the schemas the OpenAPI document shares as components, so a generated client names its types.
 export const Status = z.enum(STATUSES).meta({ id: "Status" });
 export type Status = z.output<typeof Status>;
-export const Area = z.enum(AREAS).meta({ id: "Area" });
 
 // scheduled is the planned work time: RFC3339 with an offset, or a date for the whole day. The pattern
 // carries the shape into the JSON Schema; the refine still rejects a date that does not exist.
@@ -57,18 +58,22 @@ const whyCanceled = section.meta({
 
 const nonBlank = z.string().regex(/^[^\n]*\S[^\n]*$/, "must be one non-blank line");
 
+// desc is free text under the title, any number of lines, "" when the task has none. Like a line, it counts
+// characters, so the limit is a refine that meta carries into the JSON Schema.
+const desc = z
+  .string()
+  .refine((s) => [...s].length <= DESC_LIMIT, `must be at most ${DESC_LIMIT} characters`)
+  .meta({ maxLength: DESC_LIMIT, description: 'free text under the title, "" when there is none' });
+
 // Task is a task as the API returns it.
 export const Task = z
   .strictObject({
     id: z.number().int().meta({ description: "the number the task keeps for life" }),
     title: nonBlank,
     status: Status,
-    area: Area,
+    desc,
     scheduled: scheduled.nullable(),
-    waiting: nonBlank.nullable(),
-    tickets: urls,
-    prs: urls,
-    links: urls,
+    links: urls.meta({ description: "the URLs the task points at: tickets, pull requests, pages" }),
     why_canceled: whyCanceled,
     created: z.string(),
     updated: z.string(),
@@ -79,11 +84,8 @@ export type Task = z.output<typeof Task>;
 // TaskCreate is POST /api/tasks: a new task always starts as todo.
 export const TaskCreate = z.strictObject({
   title: nonBlank,
-  area: Area,
+  desc: desc.default(""),
   scheduled: scheduled.optional(),
-  waiting: nonBlank.optional(),
-  tickets: urls.default([]),
-  prs: urls.default([]),
   links: urls.default([]),
 });
 
@@ -132,23 +134,6 @@ export const ChecklistItemPatch = ChecklistItem.pick({
   position: true,
   done: true,
 }).partial();
-
-// MemoEntry is one entry of a task's memo: what its owner did or thought while working on it. Entries keep
-// the order they were added in.
-export const MemoEntry = z
-  .strictObject({
-    id: z.number().int(),
-    task_id: z.number().int(),
-    text: line,
-    created: z.string(),
-    updated: z.string(),
-  })
-  .meta({ id: "MemoEntry" });
-export type MemoEntry = z.output<typeof MemoEntry>;
-
-// MemoEntryCreate is a new entry, last in its task's memo; MemoEntryPatch rewrites one.
-export const MemoEntryCreate = MemoEntry.pick({ text: true });
-export const MemoEntryPatch = MemoEntry.pick({ text: true });
 
 // whole checks what no single field can: a canceled task says why, and only a canceled task does. It has no
 // JSON Schema form, so whyCanceled says it in words.

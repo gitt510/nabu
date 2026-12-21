@@ -3,8 +3,9 @@ import { Button, Group, Popover } from "@mantine/core";
 import { DatePicker } from "@mantine/dates";
 
 import { CalendarIcon } from "./icons";
+import { Tag } from "./Tag";
 
-/** 日を選ぶ札。押すと月の暦が開き、日を選んだ時点で決まって閉じる。日は YYYY-MM-DD、外すと null */
+/** 日を選ぶ札。押すと月の暦が開き、日を選んだ時点で決まって閉じる。日は YYYY-MM-DD、外すと null。日が決まっていれば札は teal */
 export function DatePickerButton({
   label,
   value,
@@ -24,15 +25,9 @@ export function DatePickerButton({
   return (
     <Popover opened={opened} onChange={setOpened} position="bottom-start" shadow="md" trapFocus>
       <Popover.Target>
-        <Button
-          size="compact-sm"
-          radius="xl"
-          variant="default"
-          leftSection={<CalendarIcon size={14} />}
-          onClick={() => setOpened((o) => !o)}
-        >
+        <Tag icon={CalendarIcon} active={value !== null} onClick={() => setOpened((o) => !o)}>
           {label}
-        </Button>
+        </Tag>
       </Popover.Target>
       <Popover.Dropdown>
         <DatePicker
