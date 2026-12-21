@@ -23,7 +23,7 @@ const list = async (task: number) =>
   (await (await call("GET", `/api/tasks/${task}/checklist/items`)).json()) as ChecklistItem[];
 const newTask = async (title: string) =>
   (
-    (await (await call("POST", "/api/tasks", { title, area: "personal" })).json()) as {
+    (await (await call("POST", "/api/tasks", { title })).json()) as {
       id: number;
     }
   ).id;

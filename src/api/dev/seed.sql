@@ -1,23 +1,23 @@
 -- What just dev starts from: made-up rows, at least five in every table, on an empty local D1, so the viewer
 -- shows every state without a copy of the production tasks. Schedules and habit checks count from today in
 -- Asia/Tokyo, so the day the seed runs always has something late, due, and ahead.
-INSERT INTO tasks (id, title, status, area, scheduled, waiting, why_canceled, tickets, prs, links, created, updated) VALUES
-  (1, 'viewer の一覧を 1 列にする', 'todo', 'work', NULL, NULL, '[]', '[]', '["https://example.com/nabu/pull/1"]', '[]', '2026-11-18T09:00:00+09:00', '2026-11-18T09:00:00+09:00'),
-  (2, 'CI の cache を見直す', 'todo', 'work', strftime('%Y-%m-%dT10:00:00+09:00', 'now', '+9 hours'), NULL, '[]', '[]', '[]', '[]', '2026-11-17T09:00:00+09:00', '2026-11-17T09:00:00+09:00'),
-  (3, 'レビューの返事を待つ', 'todo', 'work', NULL, 'reviewer の返事', '[]', '["https://example.com/tickets/42"]', '[]', '[]', '2026-11-16T09:00:00+09:00', '2026-11-16T09:00:00+09:00'),
-  (4, '確定申告の書類をそろえる', 'todo', 'personal', date('now', '+9 hours', '-3 days'), NULL, '[]', '[]', '[]', '["https://example.com/tax"]', '2026-11-15T09:00:00+09:00', '2026-11-15T09:00:00+09:00'),
-  (5, '本棚を片づける', 'todo', 'personal', date('now', '+9 hours'), NULL, '[]', '[]', '[]', '[]', '2026-11-14T09:00:00+09:00', '2026-11-14T09:00:00+09:00'),
-  (6, '古いブランチを消す', 'todo', 'work', NULL, NULL, '[]', '[]', '[]', '[]', '2026-11-13T09:00:00+09:00', '2026-11-13T09:00:00+09:00'),
-  (7, '歯医者を予約する', 'todo', 'personal', strftime('%Y-%m-%dT18:30:00+09:00', 'now', '+9 hours', '+1 day'), NULL, '[]', '[]', '[]', '[]', '2026-11-12T09:00:00+09:00', '2026-11-12T09:00:00+09:00'),
-  (8, 'API の schema を書き出す', 'done', 'work', date('now', '+9 hours', '-1 day'), NULL, '[]', '[]', '["https://example.com/nabu/pull/2"]', '[]', '2026-11-11T09:00:00+09:00', '2026-11-12T18:00:00+09:00'),
-  (9, 'login を cloudflared 越しにする', 'done', 'work', NULL, NULL, '[]', '[]', '[]', '[]', '2026-11-09T09:00:00+09:00', '2026-11-10T12:00:00+09:00'),
-  (10, '別の task 管理 tool を試す', 'canceled', 'personal', NULL, NULL, '["今の tool で足りている"]', '[]', '[]', '[]', '2026-11-08T09:00:00+09:00', '2026-11-11T09:00:00+09:00');
+INSERT INTO tasks (id, title, status, "desc", scheduled, why_canceled, links, created, updated) VALUES
+  (1, 'viewer の一覧を 1 列にする', 'todo', '行をその場で開く形にした' || char(10) || '狭い画面はまだ見ていない', NULL, '[]', '["https://github.com/example/nabu/pull/1"]', '2026-11-18T09:00:00+09:00', '2026-11-18T09:00:00+09:00'),
+  (2, 'CI の cache を見直す', 'todo', '', strftime('%Y-%m-%dT10:00:00+09:00', 'now', '+9 hours'), '[]', '[]', '2026-11-17T09:00:00+09:00', '2026-11-17T09:00:00+09:00'),
+  (3, 'レビューの返事を待つ', 'todo', '待ち: reviewer の返事', NULL, '[]', '["https://example.com/tickets/42"]', '2026-11-16T09:00:00+09:00', '2026-11-16T09:00:00+09:00'),
+  (4, '確定申告の書類をそろえる', 'todo', '去年の分は書類棚の箱にある', date('now', '+9 hours', '-3 days'), '[]', '["https://example.com/tax"]', '2026-11-15T09:00:00+09:00', '2026-11-15T09:00:00+09:00'),
+  (5, '本棚を片づける', 'todo', '', date('now', '+9 hours'), '[]', '[]', '2026-11-14T09:00:00+09:00', '2026-11-14T09:00:00+09:00'),
+  (6, '古いブランチを消す', 'todo', '', NULL, '[]', '[]', '2026-11-13T09:00:00+09:00', '2026-11-13T09:00:00+09:00'),
+  (7, '歯医者を予約する', 'todo', '', strftime('%Y-%m-%dT18:30:00+09:00', 'now', '+9 hours', '+1 day'), '[]', '[]', '2026-11-12T09:00:00+09:00', '2026-11-12T09:00:00+09:00'),
+  (8, 'API の schema を書き出す', 'done', 'openapi.json を生成した', date('now', '+9 hours', '-1 day'), '[]', '["https://github.com/example/nabu/pull/2"]', '2026-11-11T09:00:00+09:00', '2026-11-12T18:00:00+09:00'),
+  (9, 'login を cloudflared 越しにする', 'done', '', NULL, '[]', '[]', '2026-11-09T09:00:00+09:00', '2026-11-10T12:00:00+09:00'),
+  (10, '別の task 管理 tool を試す', 'canceled', '', NULL, '["今の tool で足りている"]', '[]', '2026-11-08T09:00:00+09:00', '2026-11-11T09:00:00+09:00');
 
 -- Every task begins with its create event, the row as the API would have stored it.
 INSERT INTO events (task_id, at, action, before, after)
   SELECT id, created, 'create', NULL,
-         json_object('title', title, 'status', status, 'area', area, 'scheduled', scheduled,
-                     'waiting', waiting, 'tickets', json(tickets), 'prs', json(prs), 'links', json(links),
+         json_object('title', title, 'status', status, 'desc', "desc", 'scheduled', scheduled,
+                     'links', json(links),
                      'why_canceled', json(why_canceled), 'created', created,
                      'updated', updated)
   FROM tasks ORDER BY id;
@@ -31,11 +31,6 @@ INSERT INTO checklist_items (task_id, position, text, done, created, updated) VA
   (4, 1, '源泉徴収票', 1, '2026-11-15T09:00:00+09:00', '2026-11-15T09:00:00+09:00'),
   (4, 2, '医療費の領収書', 0, '2026-11-15T09:00:00+09:00', '2026-11-15T09:00:00+09:00'),
   (8, 1, 'route を zod で書く', 1, '2026-11-11T09:00:00+09:00', '2026-11-12T18:00:00+09:00');
-
-INSERT INTO memo_entries (task_id, text, created, updated) VALUES
-  (1, '行をその場で開く形にした', '2026-11-18T09:00:00+09:00', '2026-11-18T09:00:00+09:00'),
-  (1, '狭い画面はまだ見ていない', '2026-11-18T09:00:00+09:00', '2026-11-18T09:00:00+09:00'),
-  (8, 'openapi.json を生成した', '2026-11-12T18:00:00+09:00', '2026-11-12T18:00:00+09:00');
 
 INSERT INTO habits (id, title, created) VALUES
   (1, '散歩する', '2026-11-01T09:00:00+09:00'),

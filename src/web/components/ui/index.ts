@@ -16,6 +16,7 @@ export { Bento, Tile } from "./Bento";
 export { Caption } from "./Caption";
 export { ErrorText } from "./ErrorText";
 export { ExternalLink } from "./ExternalLink";
+export { Tag } from "./Tag";
 
 // 入力と操作
 export { Button } from "./Button";

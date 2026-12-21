@@ -13,13 +13,14 @@ const JSON_COLUMNS = [...LISTS, ...SECTIONS];
 const COLUMNS = [
   "title",
   "status",
-  "area",
+  "desc",
   "scheduled",
-  "waiting",
   ...JSON_COLUMNS,
   "created",
   "updated",
 ] as const;
+// NAMES are the columns as SQL names them, each quoted: desc is a keyword of SQL too.
+const NAMES = COLUMNS.map((k) => `"${k}"`);
 
 const toTask = (row: Row): Task => {
   const t = { ...row } as Record<string, unknown>;
@@ -38,7 +39,7 @@ const WORKFLOW = `CASE status ${STATUSES.map((s, i) => `WHEN '${s}' THEN ${i}`).
 const now = () => new Date().toISOString();
 
 // SELECT reads the columns the contract names; a column a past contract named stays in the row unread.
-const SELECT = `SELECT id, ${COLUMNS.join(", ")} FROM tasks`;
+const SELECT = `SELECT id, ${NAMES.join(", ")} FROM tasks`;
 
 const find = (db: D1Database, id: number) =>
   db.prepare(`${SELECT} WHERE id = ?`).bind(id).first<Row>();
@@ -105,12 +106,11 @@ export const tasks = new OpenAPIHono<{ Bindings: Env }>({ defaultHook: hook })
         status: "todo",
         why_canceled: [],
         scheduled: fields.scheduled ?? null,
-        waiting: fields.waiting ?? null,
         created: at,
         updated: at,
       };
       const insert = c.env.DB.prepare(
-        `INSERT INTO tasks (${COLUMNS.join(", ")}) VALUES (${COLUMNS.map(() => "?").join(", ")}) RETURNING id`,
+        `INSERT INTO tasks (${NAMES.join(", ")}) VALUES (${NAMES.map(() => "?").join(", ")}) RETURNING id`,
       ).bind(...fromTask(task));
       const [{ results }] = await c.env.DB.batch<{ id: number }>([
         insert,
@@ -139,7 +139,7 @@ export const tasks = new OpenAPIHono<{ Bindings: Env }>({ defaultHook: hook })
       const problem = whole(after);
       if (problem) return invalid(c, problem);
       const update = c.env.DB.prepare(
-        `UPDATE tasks SET ${COLUMNS.map((k) => `${k} = ?`).join(", ")} WHERE id = ?`,
+        `UPDATE tasks SET ${NAMES.map((k) => `${k} = ?`).join(", ")} WHERE id = ?`,
       ).bind(...fromTask(after), row.id);
       await c.env.DB.batch([update, event(c.env.DB, "update", row.id, before, after)]);
       return c.json(after, 200);
@@ -152,7 +152,7 @@ export const tasks = new OpenAPIHono<{ Bindings: Env }>({ defaultHook: hook })
       path: "/{id}",
       request: { params },
       responses: {
-        204: { description: "deleted with its checklist and memo; its events stay" },
+        204: { description: "deleted with its checklist; its events stay" },
         404: failure("no such task"),
       },
     }),
@@ -162,7 +162,6 @@ export const tasks = new OpenAPIHono<{ Bindings: Env }>({ defaultHook: hook })
       await c.env.DB.batch([
         event(c.env.DB, "delete", row.id, toTask(row), null),
         c.env.DB.prepare("DELETE FROM checklist_items WHERE task_id = ?").bind(row.id),
-        c.env.DB.prepare("DELETE FROM memo_entries WHERE task_id = ?").bind(row.id),
         c.env.DB.prepare("DELETE FROM tasks WHERE id = ?").bind(row.id),
       ]);
       return c.body(null, 204);
