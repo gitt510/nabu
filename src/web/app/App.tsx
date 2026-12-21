@@ -86,13 +86,7 @@ export function App() {
       ) : page === "feeds" ? (
         <Feeds />
       ) : page === "tasks" ? (
-        <Tasks
-          tasks={tasks}
-          selected={selected}
-          onSelect={selectTask}
-          onChanged={reload}
-          onNew={() => setAdding(true)}
-        />
+        <Tasks tasks={tasks} selected={selected} onSelect={selectTask} onChanged={reload} />
       ) : (
         <Home key={home} tasks={tasks} onChanged={reload} onNew={() => setAdding(true)} />
       )}

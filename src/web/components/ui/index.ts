@@ -7,7 +7,6 @@
 // 並べる（間隔と揃え方の props だけを持つ）
 export { Page } from "./Page";
 export { Stack } from "./Stack";
-export { SideColumn } from "./SideColumn";
 export { Group } from "./Group";
 export { Form } from "./Form";
 export { Bento, Tile } from "./Bento";
@@ -30,14 +29,14 @@ export { LineInput } from "./LineInput";
 export { LinesInput } from "./LinesInput";
 export { Choice } from "./Choice";
 export { DatePickerButton } from "./DatePickerButton";
-export { CheckFacet } from "./Facet";
-export { type FoldColumn, FoldTable } from "./FoldTable";
 
 // 組み立て
 export { FRAME_HEADER_HEIGHT, Frame, FrameActions } from "./Frame";
 export { Section } from "./Section";
 export { Passage } from "./Passage";
 export { FoldSections } from "./FoldSections";
+export { Fold } from "./Fold";
+export { FoldList } from "./FoldList";
 export { EntryCard } from "./EntryCard";
 export { Dialog } from "./Dialog";
 export { EmptyState } from "./EmptyState";

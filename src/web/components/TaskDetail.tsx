@@ -25,7 +25,7 @@ import {
  * やめた task なら Why canceled を枠なしの文章で、そのあとに付け外しできる Checklist を置く。
  * 一番下は Google Tasks に倣った札の行で、予定と link をここで付け外しする。予定がなければ Today・Tomorrow・暦の札を、
  * あれば予定日の札だけを置く。link は何を指すかの icon つきで、× で外せ、＋Link で足す。
- * 作った日と直した日は表の列が、操作の menu は行の右端（TaskMenu）が受け持つ
+ * 操作の menu は行の右端（TaskMenu）が受け持つ
  */
 export function TaskDetail({ task, onChanged }: { task: TaskView; onChanged: () => void }) {
   const [error, setError] = useState<string>();

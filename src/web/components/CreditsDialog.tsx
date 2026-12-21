@@ -4,12 +4,6 @@ import { Dialog, StackTable } from "./ui";
 const STACK = [
   { layer: "UI", label: "React", href: "https://react.dev", role: "Components and state" },
   { layer: "UI", label: "Mantine", href: "https://mantine.dev", role: "Layout, inputs, dialogs" },
-  {
-    layer: "UI",
-    label: "TanStack Table",
-    href: "https://tanstack.com/table",
-    role: "The task table and its facets",
-  },
   { layer: "UI", label: "Tabler Icons", href: "https://tabler.io/icons", role: "Icons" },
   { layer: "API", label: "Hono", href: "https://hono.dev", role: "Routes and OpenAPI schema" },
   {
