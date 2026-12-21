@@ -410,7 +410,7 @@ func TestTaskNewViaCLI(t *testing.T) {
 	if f.last["title"] != "Ok" {
 		t.Fatalf("sent %v", f.last)
 	}
-	for _, k := range []string{"project", "scheduled", "waiting", "prs", "status", "created", "why_canceled"} {
+	for _, k := range []string{"scheduled", "waiting", "prs", "status", "created", "why_canceled"} {
 		if _, ok := f.last[k]; ok {
 			t.Fatalf("new sent %s: %v", k, f.last)
 		}
@@ -428,8 +428,8 @@ func toStrings(v any) []string {
 
 func TestTaskReadPrintsMarkdown(t *testing.T) {
 	_, nabu := newAPI(t)
-	nabu(exitOK, content("Ok"), "task", "new", "--area", "work", "--project", "nabu")
-	want := "---\ncreated: \"2026-10-06T09:00:00+09:00\"\narea: \"work\"\nproject: \"nabu\"\n---\n" + body("Ok")
+	nabu(exitOK, content("Ok"), "task", "new", "--area", "work", "--scheduled", "2026-11-20")
+	want := "---\ncreated: \"2026-10-06T09:00:00+09:00\"\narea: \"work\"\nscheduled: \"2026-11-20\"\n---\n" + body("Ok")
 	// a task is named by its id, with or without #
 	nabu(exitUsage, "", "task", "read", "ok")
 	for _, ref := range []string{"1", "#1"} {
@@ -442,28 +442,28 @@ func TestTaskReadPrintsMarkdown(t *testing.T) {
 
 func TestTaskReplaceAndSetViaCLI(t *testing.T) {
 	f, nabu := newAPI(t)
-	nabu(exitOK, content("Ok"), "task", "new", "--area", "work", "--project", "nabu", "--link", "https://example.com/a")
+	nabu(exitOK, content("Ok"), "task", "new", "--area", "work", "--scheduled", "2026-11-20", "--link", "https://example.com/a")
 
 	if got := nabu(exitOK, `{"title": "Renamed"}`, "task", "replace", "1"); strings.Contains(got, "frontmatter") {
 		t.Fatalf("replace prints frontmatter: %s", got)
 	}
-	if tk := f.tasks[1]; tk.Title != "Renamed" || orEmpty(tk.Project) != "nabu" {
+	if tk := f.tasks[1]; tk.Title != "Renamed" || orEmpty(tk.Scheduled) != "2026-11-20" {
 		t.Fatalf("after replace: %+v", tk)
 	}
-	for _, k := range []string{"area", "project", "status"} {
+	for _, k := range []string{"area", "scheduled", "status"} {
 		if _, ok := f.last[k]; ok {
 			t.Fatalf("replace sent %s", k)
 		}
 	}
 
 	nabu(exitUsage, "", "task", "set", "1")
-	nabu(exitUsage, "", "task", "set", "1", "--project", "x", "--clear-project")
-	got := nabu(exitOK, "", "task", "set", "1", "--clear-project", "--waiting", "review", "--link", "https://example.com/a", "--link", "https://example.com/b")
-	if !strings.Contains(got, `"waiting": "review"`) || strings.Contains(got, `"project"`) {
+	nabu(exitUsage, "", "task", "set", "1", "--scheduled", "2026-11-21", "--clear-scheduled")
+	got := nabu(exitOK, "", "task", "set", "1", "--clear-scheduled", "--waiting", "review", "--link", "https://example.com/a", "--link", "https://example.com/b")
+	if !strings.Contains(got, `"waiting": "review"`) || strings.Contains(got, `"scheduled"`) {
 		t.Fatalf("set: %s", got)
 	}
-	if v, ok := f.last["project"]; !ok || v != nil {
-		t.Fatalf("set did not drop project: %v", f.last)
+	if v, ok := f.last["scheduled"]; !ok || v != nil {
+		t.Fatalf("set did not drop scheduled: %v", f.last)
 	}
 	if tk := f.tasks[1]; !slices.Equal(tk.Links, []string{"https://example.com/a", "https://example.com/b"}) || tk.Title != "Renamed" {
 		t.Fatalf("after set: %+v", tk)

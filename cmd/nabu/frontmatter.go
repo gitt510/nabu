@@ -15,7 +15,6 @@ import (
 type meta struct {
 	Created   string   `json:"created,omitempty"`
 	Area      string   `json:"area,omitempty"`
-	Project   string   `json:"project,omitempty"`
 	Scheduled string   `json:"scheduled,omitempty"`
 	Waiting   string   `json:"waiting,omitempty"`
 	Tickets   []string `json:"tickets,omitempty"`
@@ -54,13 +53,6 @@ var fields = []field{
 		usage: "which side of life the task belongs to; required",
 		doc:   "--area is which side of life the task belongs to.",
 		str:   func(m *meta) *string { return &m.Area },
-	},
-	{
-		key: "project", flag: "project", onNew: true,
-		usage: "the service or repo the task ships into",
-		doc:   "--project is what the task ships into: a service at work, a repo at home; leave it out when the task belongs to none.",
-		clear: "drop project: the task belongs to none",
-		str:   func(m *meta) *string { return &m.Project },
 	},
 	{
 		key: "scheduled", flag: "scheduled", onNew: true,
@@ -126,7 +118,7 @@ func (m *meta) render() string {
 // metaOf is a task's frontmatter, an optional value the API sends as null
 // reading as "".
 func metaOf(t api.Task) meta {
-	return meta{Created: t.Created, Area: string(t.Area), Project: orEmpty(t.Project), Scheduled: orEmpty(t.Scheduled), Waiting: orEmpty(t.Waiting), Tickets: t.Tickets, Prs: t.Prs, Links: t.Links}
+	return meta{Created: t.Created, Area: string(t.Area), Scheduled: orEmpty(t.Scheduled), Waiting: orEmpty(t.Waiting), Tickets: t.Tickets, Prs: t.Prs, Links: t.Links}
 }
 
 func orEmpty(s *string) string {

@@ -32,7 +32,6 @@ export async function fetchTasks(): Promise<TaskView[]> {
 export async function addTask(fields: {
   title: string;
   area: Task["area"];
-  project?: string;
   scheduled?: string;
 }): Promise<{ id: number } | string> {
   const res = await request("POST", "/api/tasks", fields);

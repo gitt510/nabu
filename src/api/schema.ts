@@ -17,8 +17,6 @@ export const Status = z.enum(STATUSES).meta({ id: "Status" });
 export type Status = z.output<typeof Status>;
 export const Area = z.enum(AREAS).meta({ id: "Area" });
 
-const kebab = z.string().regex(/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/, "must be lowercase kebab-case");
-
 // scheduled is the planned work time: RFC3339 with an offset, or a date for the whole day. The pattern
 // carries the shape into the JSON Schema; the refine still rejects a date that does not exist.
 const scheduled = z
@@ -66,7 +64,6 @@ export const Task = z
     title: nonBlank,
     status: Status,
     area: Area,
-    project: kebab.nullable(),
     scheduled: scheduled.nullable(),
     waiting: nonBlank.nullable(),
     tickets: urls,
@@ -83,7 +80,6 @@ export type Task = z.output<typeof Task>;
 export const TaskCreate = z.strictObject({
   title: nonBlank,
   area: Area,
-  project: kebab.optional(),
   scheduled: scheduled.optional(),
   waiting: nonBlank.optional(),
   tickets: urls.default([]),
