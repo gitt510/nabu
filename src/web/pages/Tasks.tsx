@@ -26,15 +26,17 @@ export function Tasks({
   tasks,
   selected,
   onSelect,
+  onCheck,
   onChanged,
 }: {
   tasks: TaskView[];
   selected: string;
   onSelect: (id: string) => void;
+  onCheck: (t: TaskView, done: boolean) => void;
   onChanged: () => void;
 }) {
-  const open = tasks.filter((t) => t.status === "todo").sort(newest("created"));
-  const closed = tasks.filter((t) => t.status !== "todo").sort(newest("updated"));
+  const open = tasks.filter((t) => !t.closed).sort(newest("created"));
+  const closed = tasks.filter((t) => t.closed).sort(newest("updated"));
   // URL が閉じた task を指していれば、Completed を開いておく
   const [showClosed, setShowClosed] = useState(() => closed.some((t) => String(t.id) === selected));
   const shown = showClosed ? [...open, ...closed] : open;
@@ -78,7 +80,13 @@ export function Tasks({
   }, [first]);
 
   const list = (xs: TaskView[]) => (
-    <TaskList tasks={xs} selected={selected} onToggle={toggle} onChanged={onChanged} />
+    <TaskList
+      tasks={xs}
+      selected={selected}
+      onToggle={toggle}
+      onCheck={onCheck}
+      onChanged={onChanged}
+    />
   );
 
   return (

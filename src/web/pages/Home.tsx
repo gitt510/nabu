@@ -38,10 +38,12 @@ const LAYOUT = [
  */
 export function Home({
   tasks,
+  onCheck,
   onChanged,
   onNew,
 }: {
   tasks: TaskView[];
+  onCheck: (t: TaskView, done: boolean) => void;
   onChanged: () => void;
   onNew: () => void;
 }) {
@@ -49,7 +51,7 @@ export function Home({
   const [selected, setSelected] = useState("");
   const { habits, error, write } = useHabits(day);
   const latest = tasks
-    .filter((t) => t.status === "todo")
+    .filter((t) => !t.closed)
     .sort((a, b) => instant(b.created).getTime() - instant(a.created).getTime())
     .slice(0, LATEST);
 
@@ -74,6 +76,7 @@ export function Home({
                     tasks={latest}
                     selected={selected}
                     onToggle={(id) => setSelected(id === selected ? "" : id)}
+                    onCheck={onCheck}
                     onChanged={onChanged}
                     anchor="day"
                   />

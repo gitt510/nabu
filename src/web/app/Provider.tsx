@@ -19,6 +19,10 @@ import "@fontsource-variable/noto-sans-mono";
 // Badge と Kbd は段階表を使わず自前の大きさ（10px 前後）を持つので、ここで床に合わせる
 const theme = createTheme({
   primaryColor: "teal",
+  // checkbox など、Mantine が既定では矢印のままにする入力でも、載せたら指の形にして押せることを示す
+  cursorType: "pointer",
+  // OS で動きを減らす設定にしている人には、Mantine の動きを出さない
+  respectReducedMotion: true,
   fontSizes: { xs: "0.875rem", sm: "0.875rem", md: "1rem", lg: "1.125rem", xl: "1.25rem" },
   fontFamily: '"Noto Sans JP Variable", -apple-system, BlinkMacSystemFont, sans-serif',
   fontFamilyMonospace: '"Noto Sans Mono Variable", ui-monospace, Menlo, monospace',

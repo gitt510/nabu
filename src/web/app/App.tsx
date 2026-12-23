@@ -12,6 +12,7 @@ import {
   MoonIcon,
   RssIcon,
   SeedlingIcon,
+  Snackbar,
   Stack2Icon,
   SunIcon,
   useComputedColorScheme,
@@ -33,7 +34,7 @@ const PAGES: RailItem<Page>[] = [
 ];
 
 export function App() {
-  const { tasks, error, reload } = useTasks();
+  const { tasks, error, reload, check, notice, undo, dismiss } = useTasks();
   const [{ page, id: selected }, go] = useRoute();
   const setPage = (p: Page) => go({ page: p, id: "" });
   // task を開く・閉じるは履歴に残さない
@@ -86,10 +87,28 @@ export function App() {
       ) : page === "feeds" ? (
         <Feeds />
       ) : page === "tasks" ? (
-        <Tasks tasks={tasks} selected={selected} onSelect={selectTask} onChanged={reload} />
+        <Tasks
+          tasks={tasks}
+          selected={selected}
+          onSelect={selectTask}
+          onCheck={check}
+          onChanged={reload}
+        />
       ) : (
-        <Home key={home} tasks={tasks} onChanged={reload} onNew={() => setAdding(true)} />
+        <Home
+          key={home}
+          tasks={tasks}
+          onCheck={check}
+          onChanged={reload}
+          onNew={() => setAdding(true)}
+        />
       )}
+      <Snackbar
+        message={notice && { id: notice.key, title: notice.text, detail: notice.detail }}
+        action={notice?.before.length ? "Undo" : undefined}
+        onAction={undo}
+        onClose={dismiss}
+      />
       <NewTaskDialog opened={adding} onClose={() => setAdding(false)} onAdded={reload} />
       <HelpDialog opened={help} onClose={() => setHelp(false)} />
       <CreditsDialog opened={credits} onClose={() => setCredits(false)} />
