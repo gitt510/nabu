@@ -10,14 +10,22 @@ import type {
   Weather,
 } from "../api/schema";
 
-/** page が見せる形の task：やめた理由があれば、箇条書きにした HTML を添える */
-export type TaskView = Task & { whyCanceled: string | null };
+/**
+ * page が見せる形の task：やめた理由があれば、箇条書きにした HTML を添える。
+ * closed は閉じた task の一覧に置くかどうか。check した直後だけ status と食い違い、その間に行を元の一覧で畳む。
+ * arrived は check で移ってきた行で、移った先で開きながら現れる
+ */
+export type TaskView = Task & { whyCanceled: string | null; closed: boolean; arrived?: boolean };
+
+/** check した行を畳むのにかける時間（ms） */
+export const TURN_MS = 450;
 
 const toTaskView = (t: Task): TaskView => ({
   ...t,
   whyCanceled: t.why_canceled.length
     ? marked.parse(t.why_canceled.map((l) => `- ${l}`).join("\n"), { async: false })
     : null,
+  closed: t.status !== "todo",
 });
 
 /** 全部の task を 1 回で読む。no-store なので、reload すると最新の書き込みが見える */
@@ -41,10 +49,6 @@ export async function addTask(fields: {
 /** task を書き換える。断られたら理由を返す */
 export const patch = (id: number, fields: Partial<Task>) =>
   send("PATCH", `/api/tasks/${id}`, fields);
-
-/** task を done にする、または todo に戻す。どちらも canceled の理由は消す */
-export const check = (id: number, done: boolean) =>
-  patch(id, { status: done ? "done" : "todo", why_canceled: [] });
 
 /** いまの天気予報を読む。場所は Worker が決める */
 export async function fetchWeather(): Promise<Weather> {

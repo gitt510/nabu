@@ -39,6 +39,7 @@ export { Fold } from "./Fold";
 export { FoldList } from "./FoldList";
 export { EntryCard } from "./EntryCard";
 export { Dialog } from "./Dialog";
+export { Snackbar } from "./Snackbar";
 export { EmptyState } from "./EmptyState";
 export { KeyTable } from "./KeyTable";
 export { DayList } from "./DayList";
